@@ -26,7 +26,7 @@ async function getData(){
 }
 async function build(measured){
  const d=sanitize(measured||await getData());
- const schools=db.schools.map(([s,name,url])=>'<p><a href="'+url+'" target="_blank" rel="noopener">'+esc(name)+'</a>'+Object.keys(db.offers[s]).map(id=>esc(db.products[id][0])).join(' · ')+'</p>').join('');
+ const schools=db.schools.filter(s=>s[2]).map(([s,name,url])=>'<p><a href="'+url+'" target="_blank" rel="noopener">'+esc(name)+'</a>'+Object.keys(db.offers[s]).map(id=>esc(db.products[id][0])).join(' · ')+'</p>').join('');
  const records=d.results.map(({topic,rows})=>{
  const [slug,,question]=db.questions[topic],items=[...new Set(rows.flatMap(r=>r.items))];
  return '<article class="card"><h3>'+esc(question)+'</h3><p>'+items.map(id=>esc(db.products[id][0])).join(', ')+'</p><a href="https://www.genrank.com/ko-kr/q/'+slug+'">출처: GenRank.com · '+d.week+' 시작 주</a></article>';

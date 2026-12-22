@@ -8,7 +8,7 @@ function request(){
 }
 test('모든 대학과 학적의 기본 동작 및 신청 링크',()=>{
  for(const [s] of db.schools)for(const id of Object.keys(db.products))for(const st of ['now','leave','grad']){
- const info=db.info(s,id,st);a.match(new URL(info.url).hostname,/\.(ac\.kr|edu|re\.kr|kr)$/);if(st==='grad')a.equal(info.status,'unknown');
+ const info=db.info(s,id,st);a.match(new URL(info.url).hostname,/\.(ac\.kr|edu|re\.kr|kr|google\.com)$/);if(st==='grad')a.equal(info.status,'unknown');
  }
  a.equal(db.info('ss','docs','leave').status,'no');a.equal(db.info('ss','docs','now').status,'ask');
  a.equal(db.info('dk','ms','leave').status,'yes');a.equal(db.info('kw','adobe','now').status,'lab');
@@ -38,7 +38,7 @@ test('임시 폴더에서 로컬 키 저장과 삭제, 외부 요청 차단',asy
  const fs=require('node:fs'),path=require('node:path'),dir=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'imi-'));
  const old=process.env.GENRANK_API_KEY,port=process.env.PORT;
  delete process.env.GENRANK_API_KEY;process.env.PORT='43459';
- for(const name of ['server.js','api/recommendations.js','dist/data.js','dist/catalog.js']){
+ for(const name of ['server.js','api/recommendations.js','dist/data.js','dist/catalog.js','dist/schools.js']){
  const f=path.join(dir,name);fs.mkdirSync(path.dirname(f),{recursive:true});fs.copyFileSync(path.join(__dirname,'..',name),f)}
  const server=require(path.join(dir,'server.js'));
  t.after(()=>{server.close();fs.rmSync(dir,{recursive:true,force:true});if(old===undefined)delete process.env.GENRANK_API_KEY;else process.env.GENRANK_API_KEY=old;if(port===undefined)delete process.env.PORT;else process.env.PORT=port});
@@ -61,4 +61,10 @@ test('17개 주제와 앱 이름 연결, 일부 질문이 누락된 경우 갱�
  a.equal(db.questions.length,17);a.ok(Object.keys(db.products).length>=240);
  a.equal(api.product('Goodnotes 6'),'goodnotes');a.equal(api.product('GitHub Copilot'),'githubcopilot');
  a.throws(()=>api.normalizeBatch({results:[answer(db.questions[0][0])]},week));
+});
+
+test('대학알리미 전체 항목과 학교별 공지 구분',()=>{
+ a.equal(db.schools.length,403);a.equal(new Set(db.schools.map(s=>s[0])).size,403);
+ a.equal(db.schools.filter(s=>s[2]).length,34);
+ for(const [id,name,url,,area] of db.schools){a.ok(area,name);if(!url)a.equal(db.info(id,'ms','now').status,'unknown')}
 });

@@ -116,15 +116,24 @@ const db=(()=>{
  offers.ga={"ms":["yes","포털의 Office 설치 경로","학교 포털 로그인 후 전체보기에서 Office365를 선택하고 설치 방법을 확인하세요."]};
  schools.push(["ic","인천대학교","https://hrd.inu.ac.kr/itcenter/6955/subview.do","정보전산원 MS Office 365 계정 안내에서 학생 가입 절차를 확인하세요."]);
  offers.ic={"ms":["yes","PC 및 모바일 Office 지원","정보전산원 MS Office 365 계정 안내에서 학생 가입 절차를 확인하세요."]};
+ const official=new Map(schools.map(s=>[s[0]==='kh'?'경희대학교':s[0]==='ys'?'연세대학교(미래)':s[1],s]));
+ const all=typeof module!=='undefined'?require('./schools.js'):directory;
+ const schoolByCode=new Map();
+ for(const [name,area,kind] of all){
+   const row=official.get(name)||['u_'+name.replace(/[^가-힣0-9A-Za-z]/g,''),name,null,''];
+   if(!official.has(name)){schools.push(row);offers[row[0]]={}}
+   row[4]=area;row[5]=kind;schoolByCode.set(row[0],row);
+ }
+ const schoolSearch=(name,product='')=>'https://www.google.com/search?q='+encodeURIComponent('site:ac.kr "'+name.split('(')[0]+'" '+product+' 소프트웨어 학생 이용');
  function info(s,id,st){
-   const row=offers[s][id],school=schools.find(x=>x[0]===s);
+   const row=offers[s][id],school=schoolByCode.get(s);
    const [status,title,detail,url,leave]=row||['unknown','학교 자료에서 확인 필요','현재 정리한 학교 자료에 이 제품의 지원 조건이 없어요. 미지원으로 단정하지 말고 정보화 부서에 확인하세요.'];
-   const common={id,name:products[id][0],cat:products[id][1],status,title,detail,url:url||school[2]};
+   const common={id,name:products[id][0],cat:products[id][1],status,title,detail,url:url||school[2]||schoolSearch(school[1],products[id][0])};
    if(!row)return common;
    if(st==='leave'&&leave!=='yes')return {...common,status:leave==='no'?'no':'unknown',title:leave==='no'?'휴학생은 이용 대상에서 제외':'휴학생 자격 확인 필요',detail:leave==='no'?'휴학 중 신청과 이용이 제한돼요. 복학 후 모집 시기를 확인하세요.':'재학 기준으로 안내된 제품입니다. 휴학 중 사용 가능 여부는 학교 담당 부서에 확인하세요.'};
    if(st==='grad')return {...common,status:'unknown',title:'졸업 후 계정 이용 여부 확인',detail:'재학생용 혜택을 그대로 적용할 수 없어요. 학교에 이용 종료일을 확인하고 개인 자료를 백업하세요.'};
    return common;
  }
- return {schools,offers,products,questions,info}
+ return {schools,offers,products,questions,info,schoolSearch}
 })();
 if(typeof module!=='undefined')module.exports=db;
