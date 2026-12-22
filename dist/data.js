@@ -70,6 +70,8 @@ const db=(()=>{
  offers.hanyang={"ms":["yes","학부생 Office 365 개인 설치","한양대 IT Service의 Undergraduate software support 항목을 확인하세요. 대학원생은 별도 확인이 필요해요."],"matlab":["yes","학부생 MATLAB 개인 설치 지원","한양대 IT Service의 Undergraduate software support 항목을 확인하세요. 대학원생은 별도 확인이 필요해요."]};
  schools.push(["cau","중앙대학교","https://www.cse.cau.ac.kr/file/2026_haksa_guide_2.pdf#page=18","학사가이드의 학생용 오피스365와 학교 자산용 프로그램을 구분해 주세요."]);
  offers.cau={"ms":["yes","재학생·휴학생 Office 지원","학사가이드의 학생용 오피스365와 학교 자산용 프로그램을 구분해 주세요.",null,"yes"],"spss":["lab","교내 학교 자산 PC 조건","학사가이드의 학생용 오피스365와 학교 자산용 프로그램을 구분해 주세요."]};
+ schools.push(["yon","연세대학교","https://o365.yonsei.ac.kr/Pages/ServiceInfo.aspx","연세대 Office 365 가입 사이트에서 학교 계정을 등록하고 설치 안내를 확인하세요."]);
+ offers.yon={"ms":["yes","재학생용 Office 365 지원","연세대 Office 365 가입 사이트에서 학교 계정을 등록하고 설치 안내를 확인하세요."]};
  function info(s,id,st){
    const row=offers[s][id],school=schools.find(x=>x[0]===s);
    const [status,title,detail,url,leave]=row||['unknown','학교 자료에서 확인 필요','현재 정리한 학교 자료에 이 제품의 지원 조건이 없어요. 미지원으로 단정하지 말고 정보화 부서에 확인하세요.'];
