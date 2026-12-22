@@ -68,6 +68,8 @@ const db=(()=>{
  offers.ku={"matlab":["yes","재학생은 교내외 이용 가능","디지털정보처 관리 프로그램 표에서 사용 장소와 설치 절차를 확인하세요."],"sas":["lab","재학생 교내 사용 조건","디지털정보처 관리 프로그램 표에서 사용 장소와 설치 절차를 확인하세요."]};
  schools.push(["hanyang","한양대학교","https://www.hanyang.ac.kr/web/eng/it-service","한양대 IT Service의 Undergraduate software support 항목을 확인하세요. 대학원생은 별도 확인이 필요해요."]);
  offers.hanyang={"ms":["yes","학부생 Office 365 개인 설치","한양대 IT Service의 Undergraduate software support 항목을 확인하세요. 대학원생은 별도 확인이 필요해요."],"matlab":["yes","학부생 MATLAB 개인 설치 지원","한양대 IT Service의 Undergraduate software support 항목을 확인하세요. 대학원생은 별도 확인이 필요해요."]};
+ schools.push(["cau","중앙대학교","https://www.cse.cau.ac.kr/file/2026_haksa_guide_2.pdf#page=18","학사가이드의 학생용 오피스365와 학교 자산용 프로그램을 구분해 주세요."]);
+ offers.cau={"ms":["yes","재학생·휴학생 Office 지원","학사가이드의 학생용 오피스365와 학교 자산용 프로그램을 구분해 주세요.",null,"yes"],"spss":["lab","교내 학교 자산 PC 조건","학사가이드의 학생용 오피스365와 학교 자산용 프로그램을 구분해 주세요."]};
  function info(s,id,st){
    const row=offers[s][id],school=schools.find(x=>x[0]===s);
    const [status,title,detail,url,leave]=row||['unknown','학교 자료에서 확인 필요','현재 정리한 학교 자료에 이 제품의 지원 조건이 없어요. 미지원으로 단정하지 말고 정보화 부서에 확인하세요.'];
