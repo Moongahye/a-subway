@@ -66,6 +66,8 @@ const db=(()=>{
  offers.snu={"han":["ask","한글 이용 범위 확인","서울대 정보화본부의 소프트웨어 대여 안내에서 설치 기기와 사용 장소를 확인하세요."],"matlab":["ask","MATLAB 설치 조건 확인","서울대 정보화본부의 소프트웨어 대여 안내에서 설치 기기와 사용 장소를 확인하세요."],"sas":["ask","SAS 신청 조건 확인","서울대 정보화본부의 소프트웨어 대여 안내에서 설치 기기와 사용 장소를 확인하세요."],"spss":["ask","SPSS 사용 기기 확인","서울대 정보화본부의 소프트웨어 대여 안내에서 설치 기기와 사용 장소를 확인하세요."]};
  schools.push(["ku","고려대학교","https://digital.korea.ac.kr/ic/about/software.do","디지털정보처 관리 프로그램 표에서 사용 장소와 설치 절차를 확인하세요."]);
  offers.ku={"matlab":["yes","재학생은 교내외 이용 가능","디지털정보처 관리 프로그램 표에서 사용 장소와 설치 절차를 확인하세요."],"sas":["lab","재학생 교내 사용 조건","디지털정보처 관리 프로그램 표에서 사용 장소와 설치 절차를 확인하세요."]};
+ schools.push(["hanyang","한양대학교","https://www.hanyang.ac.kr/web/eng/it-service","한양대 IT Service의 Undergraduate software support 항목을 확인하세요. 대학원생은 별도 확인이 필요해요."]);
+ offers.hanyang={"ms":["yes","학부생 Office 365 개인 설치","한양대 IT Service의 Undergraduate software support 항목을 확인하세요. 대학원생은 별도 확인이 필요해요."],"matlab":["yes","학부생 MATLAB 개인 설치 지원","한양대 IT Service의 Undergraduate software support 항목을 확인하세요. 대학원생은 별도 확인이 필요해요."]};
  function info(s,id,st){
    const row=offers[s][id],school=schools.find(x=>x[0]===s);
    const [status,title,detail,url,leave]=row||['unknown','학교 자료에서 확인 필요','현재 정리한 학교 자료에 이 제품의 지원 조건이 없어요. 미지원으로 단정하지 말고 정보화 부서에 확인하세요.'];
