@@ -106,6 +106,8 @@ const db=(()=>{
  offers.sm={"ms":["ask","Microsoft 365와 Google 계정 구분","학교의 스마트캠퍼스 안내에서 클라우드 서비스별 가입 조건과 저장 공간을 확인하세요."],"google":["ask","학교 Gmail 사용 안내","학교의 스마트캠퍼스 안내에서 클라우드 서비스별 가입 조건과 저장 공간을 확인하세요."]};
  schools.push(["gyeong","경상국립대학교","https://www.gnu.ac.kr/info/cm/cntnts/cntntsView.do?cntntsId=4452&mi=8463","통합 IT 서비스의 재학생용 소프트웨어 메뉴에서 Microsoft 365 Student Advantage 절차를 확인하세요."]);
  offers.gyeong={"ms":["yes","재학생용 Microsoft 365 설치","통합 IT 서비스의 재학생용 소프트웨어 메뉴에서 Microsoft 365 Student Advantage 절차를 확인하세요."]};
+ schools.push(["ki","한국과학기술원","https://io.kaist.ac.kr/static/data/Student%20Handbook%202021.pdf#page=34","KAIST 학생 안내서의 인트라넷 소프트웨어 항목에서 프로그램을 찾고 설치 기기 및 최신 계약을 확인하세요."]);
+ offers.ki={"ms":["ask","교내 라이선스 내려받기 안내","KAIST 학생 안내서의 인트라넷 소프트웨어 항목에서 프로그램을 찾고 설치 기기 및 최신 계약을 확인하세요."],"matlab":["ask","MATLAB 설치 조건 확인","KAIST 학생 안내서의 인트라넷 소프트웨어 항목에서 프로그램을 찾고 설치 기기 및 최신 계약을 확인하세요."],"adobe":["ask","Adobe 앱별 권한 확인","KAIST 학생 안내서의 인트라넷 소프트웨어 항목에서 프로그램을 찾고 설치 기기 및 최신 계약을 확인하세요."]};
  function info(s,id,st){
    const row=offers[s][id],school=schools.find(x=>x[0]===s);
    const [status,title,detail,url,leave]=row||['unknown','학교 자료에서 확인 필요','현재 정리한 학교 자료에 이 제품의 지원 조건이 없어요. 미지원으로 단정하지 말고 정보화 부서에 확인하세요.'];
