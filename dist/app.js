@@ -1,7 +1,6 @@
 'use strict';
 const $=x=>document.querySelector(x), esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const paths={
- calc:'M5 2h14v20H5zM8 6h8M8 11h1m3 0h.1m3 0h1M8 15h1m3 0h.1m3 0h1M8 19h1m3 0h.1m3 0h1',
  settings:'M9 3h6l1 3 3-1 3 5-2 2 2 2-3 5-3-1-1 3H9l-1-3-3 1-3-5 2-2-2-2 3-5 3 1zM16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
  save:'M6 3h12a1 1 0 0 1 1 1v17l-7-5-7 5V4z',school:'M2 8l10-5 10 5-10 5zM6 11v6q6 5 12 0v-6m4-3v9',
  search:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0zm-2 5 6 6',down:'M6 9l6 6 6-6',close:'M6 6l12 12M18 6 6 18',ok:'m5 12 5 5 9-10',box:'M4 4h16v16H4z',check:'M4 4h16v16H4zM8 12l3 3 5-6',info:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 11v5m0-9v.2'};
@@ -38,10 +37,10 @@ function alternatives(id){
  return '<h3>같은 질문에 나온 다른 도구</h3><p class="small">용도와 세부 기능은 다를 수 있어요. 앱을 눌러 조건을 비교하세요.</p>'+pairs.map(([k,item])=>'<div class="alt"><button data-detail="'+k+'">'+esc(db.products[k][0])+' ›</button><span>'+(record(k).status==='yes'?'학교 지원':benefits[k][0])+'</span>'+link(slug(item.topic),db.questions[item.topic][1]+' · GenRank.com ↗')+'</div>').join('');
 }
 const dlg=$('#dlg');
-let prefs={school:'sk',status:'now',book:[],fees:{}},changed=false,tab=0,only=false,justAI=false,data=edition||{mode:'sample',week:'미확인',results:[]},setup=null,waiting=false,timer;
+let prefs={school:'sk',status:'now',book:[]},changed=false,tab=0,only=false,justAI=false,data=edition||{mode:'sample',week:'미확인',results:[]},setup=null,waiting=false,timer;
 try{
  const v=JSON.parse(localStorage.getItem('imisatda1'));
- if(v&&db.schools.some(x=>x[0]===v.school)&&Array.isArray(v.book)&&['now','leave','grad'].includes(v.status)){prefs=v;changed=true}
+ if(v&&db.schools.some(x=>x[0]===v.school)&&Array.isArray(v.book)&&['now','leave','grad'].includes(v.status)){prefs={school:v.school,status:v.status,book:v.book};changed=true;if(Object.keys(v).length>3)save()}
 }catch{}
 function save(){
  changed=true;
@@ -66,7 +65,50 @@ function order(id){
  const weight=({yes:0,ask:1,lab:2,no:7})[r.status]??({'학생 혜택':3,'무료 도구':4,'학생 할인':5,'교육용 확인':5,'공식 안내':6})[benefits[id]?.[0]]??8;
  return weight*100-(a?.sources.length||0);
 }
+const available=location.protocol!=='file:'&&!location.hostname.endsWith('.chatgpt.site');
+let lookupTimer,lookupController,version=0,remote=null;
+const activeQuery=()=>$('#query').value.trim();
+function displayLive(){
+ const box=$('#liveSearch'),term=activeQuery();
+ box.hidden=!available||!term||!remote||remote.q!==term;
+ if(box.hidden){box.replaceChildren();return}
+ const stamp=remote.checkedAt?new Date(remote.checkedAt).toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Seoul'}):'';
+ const header='<div class="apiHead"><strong>GenRank 실시간 검색</strong><small>'+(stamp?esc(stamp)+' 조회 · 최근 4주 기준':'출처: GenRank.com')+'</small></div>';
+ if(remote.message){box.innerHTML=header+'<p>'+esc(remote.message)+(remote.retry?' <button id="retryQ">다시 시도</button>':'')+'</p>';return}
+ const entries=remote.items;
+ box.innerHTML=header+(entries.length?entries.map(item=>{
+   const known=item.id&&Object.hasOwn(db.products,item.id);
+   const source='https://www.genrank.com/ko-kr/e/'+encodeURIComponent(item.slug);
+   const steps=known?'<button data-detail="'+esc(item.id)+'">'+esc(states[record(item.id).status])+' · 조건 보기</button>':link(db.schoolSearch(school()[1],item.name),'학교 공지 검색 ↗');
+   return '<div class="lookupRow"><strong>'+esc(item.name)+'</strong><span>'+esc(item.category)+(item.total>0&&item.hits!=null?' · AI 답변 '+Number(item.total)+'개 중 '+Number(item.hits)+'개 언급':'')+'</span>'+link(source,'GenRank.com ↗')+steps+'</div>';
+ }).join(''):'<p>GenRank에서 일치하는 소프트웨어를 찾지 못했어요. 아래의 학교별 안내도 확인하세요.</p>');
+}
+function queryLive(now=false){
+ const q=activeQuery(),id=++version;
+ clearTimeout(lookupTimer);lookupController?.abort();remote=null;displayLive();
+ if(!available||!q)return;
+ if(q.length<2||q.length>70||/grk_|https?:|@/i.test(q)){
+   remote={q,message:'앱 이름을 2~70자로 입력하세요. 학교 목록과 저장된 앱은 바로 검색할 수 있어요.'};displayLive();return;
+ }
+ remote={q,message:'최신 추천 기록을 조회하고 있어요…'};displayLive();
+ lookupTimer=setTimeout(async()=>{
+  const ctrl=lookupController=new AbortController();
+  const timeout=setTimeout(()=>ctrl.abort(),9500);
+  try{
+   const res=await fetch('/api/search?q='+encodeURIComponent(q),{signal:ctrl.signal});
+   const data=await res.json();
+   if(!res.ok||!Array.isArray(data.items))throw Error(data.error||'network');
+   if(id===version)remote={q,items:data.items,checkedAt:data.checkedAt};
+  }catch(e){
+   if(id!==version)return;
+   const message={quota:'API 요청 한도에 도달했어요. 잠시 후 다시 시도하세요.',key:'API 키가 연결되지 않았어요.',auth:'API 인증을 확인할 수 없어요.',query:'앱 이름을 확인하세요.'}[e.message]||'GenRank에 연결하지 못했어요.';
+   remote={q,message:message+' 저장된 자료는 계속 검색할 수 있어요.',retry:true};
+  }finally{clearTimeout(timeout);if(id===version)displayLive()}
+ },now?0:650);
+}
+
 function draw(){
+ displayLive();
  const q=normalize($('#query').value.trim());
  $('#changeSchool').textContent=school()[1];
  $('#changeSchool').title=school()[1];
@@ -96,9 +138,9 @@ function draw(){
   <h3><button data-detail="${id}">${esc(r.name)}</button></h3><p><span class="badge ${useExtra?'vendor':r.status}">${useExtra?extra[0]:states[r.status]}</span> ${useExtra?extra[1]:r.title}</p>
   ${a?'<a class="origin" href="'+slug(a.topic)+'" target="_blank" rel="noopener noreferrer">GenRank.com ↗ · '+esc(data.week)+' 시작 주</a>':''}
   <div class="foot"><button class="evidence" data-detail="${id}">${a?('AI '+a.sources.length+'곳 언급'):(db.offers[prefs.school][id]?'학교 안내':'이용 방법')} ${icon('info',14)}</button><button data-detail="${id}">${r.status==='yes'?'신청 방법':'조건 확인'}</button></div></article>`
- }).join('')||'<div class="empty"><h3>해당 조건의 프로그램을 찾지 못했어요.</h3><p>학교에서 제공하지 않는다는 뜻은 아니에요.</p><button class="sub" id="reset">검색 조건 초기화</button> '+link(school()[2]||db.schoolSearch(school()[1]),school()[2]?'학교 공식 안내':'학교 공지 검색','btn sub')+'</div>';
+ }).join('')||'<div class="empty"><h3>등록된 학교·앱 목록에는 일치하는 항목이 없어요.</h3><p>학교에서 제공하지 않는다는 뜻은 아니에요.</p><button class="sub" id="reset">검색 조건 초기화</button> '+link(school()[2]||db.schoolSearch(school()[1]),school()[2]?'학교 공식 안내':'학교 공지 검색','btn sub')+'</div>';
 }
-function reset(){take=12;tab=0;only=justAI=perksOnly=false;$('#query').value='';draw()}
+function reset(){clearTimeout(lookupTimer);lookupController?.abort();version++;remote=null;take=12;tab=0;only=justAI=perksOnly=false;$('#query').value='';draw()}
 function panel(title,content){
  $('#panel').innerHTML='<div class="between"><h2 id="dlgTitle">'+title+'</h2><button class="close" aria-label="닫기" id="close">'+icon('close')+'</button></div>'+content;
  $('#close').onclick=()=>dlg.close();if(!dlg.open)dlg.showModal();dlg.scrollTop=0;
@@ -123,29 +165,15 @@ function mine(){
  const rows=prefs.book.map(pair=>pair.split('|')).filter(([s,id])=>db.schools.some(x=>x[0]===s)&&Object.hasOwn(db.products,id));
  panel('저장함',rows.map(([s,id])=>'<div class="between item"><div><button data-open="'+s+'|'+id+'">'+db.products[id][0]+'</button><p>'+db.schools.find(x=>x[0]===s)[1]+'</p></div><button class="sub" data-del="'+s+'|'+id+'">삭제</button></div>').join('')||'<div class="empty intro">프로그램의 책갈피를 누르면 여기에 모여요.</div>');
 }
-function calc(){
- const ids=Object.keys(db.products).filter(id=>record(id).status==='yes');
- panel('절약 계산기','<p>'+school()[1]+' · '+$('#status').selectedOptions[0].textContent+'</p><p>학교 계정으로 완전히 대체할 수 있는 개인 구독료만 입력하세요. 묶음 상품은 한 번만 계산하세요.</p>'+
- ids.map(id=>'<label>'+db.products[id][0]+' 월 결제액 (원)<input type="number" min="0" step="1" max="99999999" data-fee="'+id+'" placeholder="0" value="'+(Number(prefs.fees[code(id)])||'')+'"></label>').join('')+
- (ids.length?'<div class="soft">12개월간 예상 절약액<strong id="amount" aria-live="polite"></strong></div><p class="small">입력한 월 요금 × 12개월입니다. 지원 기간과 기존 계약의 해지 조건에 따라 달라질 수 있어요.</p><button class="sub wide" id="zero">입력액 초기화</button>':'<div class="soft">현재 학교와 학적에서 교내 한정 또는 별도 승인 없이 이용 가능한 항목을 확인하지 못했어요.</div>'));
- if(!ids.length)return;
- const fields=[...document.querySelectorAll('[data-fee]')];
- function total(){
- let n=0;fields.forEach(f=>{const price=Math.min(99999999,Math.max(0,Math.floor(+f.value||0)));prefs.fees[code(f.dataset.fee)]=price;n+=price});$('#amount').textContent=(n*12).toLocaleString('ko-KR')+'원';
- }
- fields.forEach(f=>{f.oninput=()=>{total();save()};f.onchange=()=>{f.value=prefs.fees[code(f.dataset.fee)]||''}});
- $('#zero').onclick=()=>{fields.forEach(f=>f.value='');total();save()};total();
-}
-
 function explain(){
  panel('결과를 보는 방법',`<p>2026.12.22에 확인한 34개 대학의 안내를 기준으로 표시합니다. 대학알리미의 403개 학교를 모두 검색할 수 있으며, 나머지 대학의 지원 여부는 확인이 필요합니다. 앱 이름은 제품군으로 묶고 학적과 사용 범위를 확인합니다.</p>
  <div class="soft"><strong>학교 지원</strong><p>선택한 학적에 대해 교외 이용 또는 개인 설치가 안내된 항목입니다. 비상업용 등 세부 조건이 있을 수 있어요.</p><strong>조건부 지원 · 교내 한정</strong><p>수량, 승인, 장소, 장비 제한이 있어요. 지원이 불분명한 항목은 ‘확인 필요’로 표시해요.</p></div>
  <h3>GenRank.com에서 확인한 질문</h3>
  ${db.questions.map((r,i)=>'<p>'+link(slug(i),r[2])+'</p>').join('')}
  <p>${esc(data.week)} 시작 주 · ${modeLabel[data.mode]}. 서비스별 답변의 첫 10개 이름 중 등록한 소프트웨어만 비교합니다. Word·Excel은 Microsoft 365, Photoshop·Illustrator 등은 Adobe 제품군으로 한 번만 집계해요.</p>
- <p>언급 수는 GenRank 종합 순위와 별개입니다. 제품별 주제 중 언급이 많은 주제를 카드에 표시하고, 선택한 분야의 질문을 우선합니다. 제작사 안내는 대학 계약과 별도로 확인하며, 학생 인증과 요금 조건은 해당 페이지에서 확인하세요. 학적·저장함·계산 내역은 이 브라우저에만 저장됩니다.</p>
+ <p>언급 수는 GenRank 종합 순위와 별개입니다. 제품별 주제 중 언급이 많은 주제를 카드에 표시하고, 선택한 분야의 질문을 우선합니다. 제작사 안내는 대학 계약과 별도로 확인하며, 학생 인증과 요금 조건은 해당 페이지에서 확인하세요. 학교·학적·저장함은 이 브라우저에만 저장됩니다. 앱 이름을 두 글자 이상 입력하면 검색어만 GenRank.com API에 전달합니다. 실시간 조회는 최근 4주 동안의 측정치를 보여 주며, 같은 검색어는 5분간 재사용합니다.</p>
  <button class="sub wide" id="forget">이 기기의 선택과 저장 내역 초기화</button>`);
- $('#forget').onclick=()=>{if(confirm('저장함, 학교, 학적, 입력한 요금을 지울까요? API 키는 유지됩니다.')){try{localStorage.removeItem('imisatda1')}catch{}location.reload()}};
+ $('#forget').onclick=()=>{if(confirm('저장함, 학교, 학적을 지울까요? API 키는 유지됩니다.')){try{localStorage.removeItem('imisatda1')}catch{}location.reload()}};
 }
 const errors={auth:'인증이 거절됐어요. 키와 계정 상태를 확인하세요.',quota:'호출 한도에 도달했어요. 잠시 후 다시 확인하세요.',data:'주차 또는 질문 결과를 확인하지 못했어요.',network:'GenRank 서버에 연결하지 못했어요. 인터넷 연결을 확인하세요.',stale:'새 자료를 받지 못했어요.'};
 let busy=false;
@@ -181,7 +209,7 @@ async function changeKey(body){
  try{
  const r=await fetch('/local/settings',{method:'POST',headers:{'Content-Type':'application/json','X-Config-Token':setup.token},body:JSON.stringify(body)});
  if(!r.ok){if(dlg.open)await settings(r.status===400?'키 형식을 확인하세요. 기존 키는 유지됩니다.':'설정을 저장할 수 없어요. .env.local 파일과 실행 상태를 확인하세요.');return}
- await refresh();
+ await refresh();queryLive(true);
  const msg=body.remove?'저장된 키를 삭제했어요.':data.mode==='live'?'GenRank 연결을 확인했어요.':'키는 저장됐지만 연결을 확인하지 못했어요. '+(errors[data.fault]||'다시 확인하세요.');
  if(dlg.open&&$('#keyform'))await settings(msg);else notify(msg);
  }catch{if(dlg.open)await settings('설정 서버를 확인해 주세요.')}finally{busy=false}
@@ -190,10 +218,11 @@ $('#school').innerHTML=db.schools.map(([id,name])=>'<option value="'+id+'">'+nam
 $('#school').value=prefs.school;$('#status').value=prefs.status;
 function apply(){take=12;prefs.school=$('#school').value;prefs.status=$('#status').value;save();draw()}
 $('#school').onchange=apply;$('#status').onchange=apply;
-$('#query').oninput=()=>{take=12;tab=0;only=justAI=perksOnly=false;draw()};
+$('#query').oninput=e=>{take=12;tab=0;only=justAI=perksOnly=false;draw();if(!e.isComposing)queryLive()};
+$('#query').oncompositionend=()=>queryLive();
 $('#query').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)$('#go').click()};
-$('#go').onclick=()=>{apply();$('#results').scrollIntoView({block:'start'})};
-$('#saved').onclick=mine;$('#savings').onclick=calc;
+$('#go').onclick=()=>{apply();queryLive(true);$('#results').scrollIntoView({block:'start'})};
+$('#saved').onclick=mine;
 $('#home').onclick=()=>{reset();scrollTo(0,0)};
 $('#source').onclick=$('#how').onclick=explain;
 const nicknames={서울대학교:'snu',한국과학기술원:'카이스트 kaist',한국외국어대학교:'외대 hufs',한양대학교:'hanyang',연세대학교:'연대 yonsei',고려대학교:'고대 korea',서울과학기술대학교:'서울과기대',서울시립대학교:'시립대 uos',포항공과대학교:'포스텍 postech',울산과학기술원:'유니스트 unist',한국방송통신대학교:'방통대',한국예술종합학교:'한예종',광주과학기술원:'지스트 gist',대구경북과학기술원:'디지스트 dgist',부산대학교:'부대 pnu',성균관대학교:'성대 skku',숙명여자대학교:'숙대 숙명여대',이화여자대학교:'이대 이화여대',경희대학교:'경희대'};
@@ -227,6 +256,7 @@ document.addEventListener('click',e=>{
  if(b.id==='only'){take=12;only=!only;perksOnly=false;draw()}
  if(b.id==='perks'){take=12;perksOnly=!perksOnly;only=false;draw()}
  if(b.id==='aiOnly'){take=12;justAI=!justAI;draw()}
+ if(b.id==='retryQ')queryLive(true);
  if(b.id==='more'){take+=12;draw()}
  if(b.id==='reset')reset();
  if(d.detail)detail(d.detail);
@@ -239,4 +269,4 @@ document.addEventListener('click',e=>{
  if(d.open){const [s,id]=d.open.split('|');$('#school').value=s;apply();reset();detail(id)}
 });
 draw();
-if(local||location.hostname.endsWith('.vercel.app'))refresh();
+if(available)refresh();

@@ -1,6 +1,7 @@
 'use strict';
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const recommendations=require('./api/recommendations');
+const search=require('./api/search');
 const keyFile=path.join(__dirname,'.env.local');
 const supplied=!!process.env.GENRANK_API_KEY;
 if(!supplied&&fs.existsSync(keyFile))process.loadEnvFile(keyFile);
@@ -15,6 +16,7 @@ const app=http.createServer(async(req,res)=>{
   res.setHeader('X-Content-Type-Options','nosniff');
   res.setHeader('Referrer-Policy','no-referrer');
   res.setHeader('Content-Security-Policy',"default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; form-action 'self'; object-src 'none'; base-uri 'none'");
+  if(url.pathname==='/api/search')return await search(req,res);
   if(url.pathname==='/api/recommendations')return await recommendations(req,res);
   if(url.pathname==='/local/settings'){
    if(req.method==='GET')return json(res,200,{token,locked:supplied,hasKey:!!process.env.GENRANK_API_KEY});
@@ -31,7 +33,7 @@ const app=http.createServer(async(req,res)=>{
     fs.writeFileSync(keyFile,'GENRANK_API_KEY='+key+'\n',{mode:0o600});
     process.env.GENRANK_API_KEY=key;
    }
-   recommendations.reset();return json(res,200,{saved:!!process.env.GENRANK_API_KEY})
+   recommendations.reset();search.reset();return json(res,200,{saved:!!process.env.GENRANK_API_KEY})
   }
   const file=url.pathname==='/'?'index.html':url.pathname.slice(1);
   const files={'index.html':'text/html','style.css':'text/css','app.js':'text/javascript','catalog.js':'text/javascript','schools.js':'text/javascript','benefits.js':'text/javascript','data.js':'text/javascript','hero.svg':'image/svg+xml','icon.svg':'image/svg+xml'};

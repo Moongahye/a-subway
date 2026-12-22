@@ -38,7 +38,7 @@ test('임시 폴더에서 로컬 키 저장과 삭제, 외부 요청 차단',asy
  const fs=require('node:fs'),path=require('node:path'),dir=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'imi-'));
  const old=process.env.GENRANK_API_KEY,port=process.env.PORT;
  delete process.env.GENRANK_API_KEY;process.env.PORT='43459';
- for(const name of ['server.js','api/recommendations.js','dist/data.js','dist/catalog.js','dist/schools.js']){
+ for(const name of ['server.js','api/search.js','api/recommendations.js','dist/data.js','dist/catalog.js','dist/schools.js']){
  const f=path.join(dir,name);fs.mkdirSync(path.dirname(f),{recursive:true});fs.copyFileSync(path.join(__dirname,'..',name),f)}
  const server=require(path.join(dir,'server.js'));
  t.after(()=>{server.close();fs.rmSync(dir,{recursive:true,force:true});if(old===undefined)delete process.env.GENRANK_API_KEY;else process.env.GENRANK_API_KEY=old;if(port===undefined)delete process.env.PORT;else process.env.PORT=port});
@@ -73,4 +73,28 @@ test('모든 제작사 안내는 등록 앱과 HTTPS 공식 주소에 연결',()
  const offers=require('../dist/benefits.js');
  for(const [id,entry] of Object.entries(offers)){a.ok(db.products[id],id);a.equal(new URL(entry[3]).protocol,'https:')}
  a.equal(offers.notion[0],'학생 혜택');a.equal(db.info('sk','notion','now').status,'unknown');
+});
+
+test('실시간 조회는 앱 이름만 전달하고 한국어 별칭과 동시 요청을 통합한다',async t=>{
+ const search=require('../api/search'),old=global.fetch,before=process.env.GENRANK_API_KEY;
+ t.after(()=>{search.reset();global.fetch=old;if(before===undefined)delete process.env.GENRANK_API_KEY;else process.env.GENRANK_API_KEY=before});
+ const call=q=>new Promise((resolve,reject)=>search({url:'/api/search?q='+encodeURIComponent(q),method:'GET'},{setHeader(){},end(text){resolve({status:this.statusCode,data:JSON.parse(text)})}}).catch(reject));
+ delete process.env.GENRANK_API_KEY;
+ a.equal((await call('Notion')).status,503);
+ process.env.GENRANK_API_KEY='private-value';let count=0;
+ global.fetch=async(url,opts)=>{
+  count++;const u=new URL(url);
+  a.equal(u.origin,'https://www.genrank.com');a.equal(u.searchParams.get('q'),'Photoshop');
+  a.deepEqual([...u.searchParams.keys()],['language','limit','q']);a.equal(opts.headers.Authorization,'Bearer private-value');
+  return Response.json({entities:[{slug:'a',name:'Photoshop',categories:[{key:'software-creative',name_ko:'디자인'}],score_summary:{mentions_4w:3,trials_4w:5}},{slug:'b',name:'노트북',categories:[{key:'products'}]}]});
+ };
+ const results=await Promise.all([call('포토샵'),call('Photoshop')]);
+ a.equal(results[0].data.items[0].id,'adobe');a.equal(results[0].data.items.length,1);a.equal(results[0].data.items[0].hits,3);a.ok(!JSON.stringify(results).includes('private-value'));await call('포토샵');a.equal(count,1);
+ a.equal((await call('a')).status,400);a.equal((await call('test@example.com')).status,400);
+ global.fetch=async()=>new Response('private-value',{status:429});a.equal((await call('Notion')).status,429);a.deepEqual((await call('Excel')).data,{error:'quota'});
+});
+test('검색 화면 및 공개 JS에 계산기와 비공개 키가 없다',()=>{
+ const fs=require('node:fs'),path=require('node:path');
+ const files=['index.html','app.js','style.css'].map(f=>fs.readFileSync(path.join(__dirname,'../dist',f),'utf8')).join('');
+ a.doesNotMatch(files,/절약 계산기|#savings|data-fee|grk_[a-zA-Z0-9]{9}/);a.match(files,/api\/search\?q=/);
 });
