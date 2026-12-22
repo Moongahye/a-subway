@@ -88,6 +88,8 @@ const db=(()=>{
  offers.jnu={"ms":["yes","재학생 Office 365 안내","대학포털의 커뮤니케이션에서 MS Office365를 선택하세요. 2025년 안내이므로 최신 조건을 확인하세요."]};
  schools.push(["aj","아주대학교","https://www.ajou.ac.kr/gsis/notice/faq.do?articleNo=343642&mode=view&title=Microsoft365+%28AjouO365%29+App+Usage+Guide+and+Troubleshooting","AjouO365 계정과 기기 수를 확인한 뒤 학교의 사용 가이드에서 설치 절차를 따라가세요."]);
  offers.aj={"ms":["yes","AjouO365 설치 안내","AjouO365 계정과 기기 수를 확인한 뒤 학교의 사용 가이드에서 설치 절차를 따라가세요."]};
+ schools.push(["kook","국민대학교","https://kist.kookmin.ac.kr/kist_new/service/service11.do","정보통신처의 Microsoft 365 이용방법에서 계정 자격과 저장 공간을 확인하세요."]);
+ offers.kook={"ms":["yes","Office 앱 5대 설치 조건","정보통신처의 Microsoft 365 이용방법에서 계정 자격과 저장 공간을 확인하세요."]};
  function info(s,id,st){
    const row=offers[s][id],school=schools.find(x=>x[0]===s);
    const [status,title,detail,url,leave]=row||['unknown','학교 자료에서 확인 필요','현재 정리한 학교 자료에 이 제품의 지원 조건이 없어요. 미지원으로 단정하지 말고 정보화 부서에 확인하세요.'];
