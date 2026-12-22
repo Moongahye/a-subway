@@ -1,0 +1,76 @@
+'use strict';
+const db=(()=>{
+ const schools=[
+ ['sk','성균관대학교','https://www.skku.ac.kr/skku/campus/IT_service/it_service04.do','킹고 포털의 일반 게시판에서 프로그램 이름과 라이선스 공지를 검색하세요.'],
+ ['kw','강원대학교','https://itservice.kangwon.ac.kr/itservice/conts/576/web.do','정보화본부의 공용 소프트웨어 표에서 소속 캠퍼스와 장비 조건을 확인하세요.'],
+ ['kh','경희대학교 서울캠퍼스','https://libguides.khu.ac.kr/seoul/newstudents/copy-printing-pc-wifi','도서관 길잡이의 캠퍼스 라이선스 항목에서 소프트웨어 다운로드 페이지로 이동하세요.'],
+ ['dk','단국대학교','https://dankook.ac.kr/web/it4u/info-','IT4U 재학생 사용 안내에서 해당 제품의 설치 가이드를 확인하세요.'],
+ ['ss','성신여자대학교','https://www.sungshin.ac.kr/ecenter/13264/subview.do','성신포탈 하단의 관련 사이트에서 오피스365 신청을 선택하세요.'],
+ ['ys','연세대학교 미래캠퍼스','https://ycms.yonsei.ac.kr/ywis/service/software.do','미래학술정보원 소프트웨어 라이선스 표에서 사용 범위와 담당 부서를 확인하세요.']
+ ];
+ const products={
+ ms:['Microsoft 365','문서·발표','오피스 워드 엑셀 파워포인트 word excel ppt microsoft office office365 마이크로소프트 365 ms365 아웃룩'],
+ adobe:['Adobe Creative Cloud','디자인·영상','어도비 포토샵 일러스트레이터 인디자인 프리미어 프로 애프터 이펙트 photoshop illustrator indesign premiere after effects adobe cc 포토샾'],
+ matlab:['MATLAB','데이터·공학','매트랩 시뮬링크 simulink'],
+ han:['한글','문서·발표','한컴오피스 한컴 한글과컴퓨터 hwp 아래한글'],
+ docs:['한컴독스','문서·발표','hancom docs 한컴 한글 hwp'],
+ spss:['IBM SPSS','데이터·공학','통계 분석 statistics 에스피에스에스'],
+ sas:['SAS','데이터·공학','통계 분석'],
+ figma:['Figma','디자인·영상','피그마 UI UX'],
+ canva:['Canva','디자인·영상','캔바 프레젠테이션'],
+ tableau:['Tableau','데이터·공학','태블로 시각화'],
+ bi:['Power BI','데이터·공학','파워비아이 시각화'],
+ google:['Google Workspace','문서·발표','구글 워크스페이스']
+ };
+ const questions=[
+ ['office-suites-document-tools-ko','오피스·문서','가장 좋은 오피스 및 문서 도구는?'],
+ ['creative-best-general-6','디자인','디자이너들이 많이 쓰는 프로그램 뭐 있어?'],
+ ['data-analytics-software-tools-ko','데이터 분석','가장 좋은 데이터 분석 소프트웨어는?']
+ ];
+ // Exact license family, permitted context, verification steps, override URL, leave status.
+ const offers={
+ sk:{
+ ms:['yes','교내외 학업용 Office 365','학교 대표 홈페이지에서 킹고 ID로 로그인하고 오른쪽 상단 Office365를 선택하세요. 상업적 사용은 제외돼요.'],
+ matlab:['yes','교내외에서 MATLAB 사용 가능','포털 일반 게시판에서 MATLAB 라이선스 갱신 및 신규 이용 안내를 검색하세요. 상업용은 제외돼요.'],
+ adobe:['ask','Adobe 계정 배정 확인','개인 계정형은 배정 수량이 정해져 있어요. 포털에서 ADOBE 라이선스 공지와 사용하려는 앱의 포함 여부를 확인하세요.'],
+ han:['lab','교내 장비·학내망 조건','아래한글은 학내 기기 또는 학내망 조건이 있어요. 포털에서 한컴오피스 라이선스 공지를 확인하세요.'],
+ sas:['yes','학내외 수업·연구용 SAS','일반 게시판에서 SAS 라이선스 갱신 및 신규 신청 공지를 확인하세요. 상업적 사용은 제외돼요.'],
+ spss:['ask','지정 수업 수강자 승인 필요','개설 강좌의 수강생만 수업용으로 신청할 수 있어요. 정보통신팀의 승인과 갱신 일정을 확인하세요.']},
+ dk:{
+ ms:['yes','개인 PC에서 Office 이용','학교 포털에서 MS 365를 검색하고 학교 계정을 만드세요. 신입생은 개강 후 신청할 수 있어요. 휴학과 졸업 유예도 대상에 포함돼요.',null,'yes'],
+ matlab:['yes','개인 PC와 노트북 설치 가능','학교 포털의 커뮤니티 → 자료실 → 프로그램에서 MATLAB 설치 안내를 찾으세요. Simulink도 안내돼요.']},
+ ss:{
+ ms:['yes','개인 기기 최대 5대','성신포탈의 관련 사이트에서 오피스365 신청 후 클라우드 계정을 만드세요. 재학생과 휴학생이 신청할 수 있어요.',null,'yes'],
+ docs:['ask','매년 3월 선착순 신청','성신포탈 공지에서 신청서를 열고 학교 Gmail로 신청하세요. 남은 수량에 따라 배정되며 최대 5대까지 설치할 수 있어요.','https://www.sungshin.ac.kr/ecenter/21711/subview.do','no']},
+ ys:{
+ ms:['yes','개인 기기 최대 5대','공용 Office와 개인용 Microsoft 365의 조건이 달라요. o365.yonsei.ac.kr에서 학교 계정을 생성하세요.'],
+ matlab:['yes','MATLAB TAH 교내외 지원','학교의 라이선스 표에서 MATLAB TAH 항목과 인증 절차를 확인하세요.'],
+ han:['lab','한글은 교내 사용 조건','정보통신팀의 한/글 CLA 항목을 확인하세요.'],
+ sas:['lab','교내 사용 조건','정보통신팀의 SAS 사용 범위를 확인하고 교내 설치 기기를 문의하세요.'],
+ adobe:['ask','Adobe CCFE 신청 부서 확인','미래융합교육혁신원에 대상자와 앱 구성을 확인하세요. 학교 안내에 적힌 문의처는 033-760-5202입니다.'],
+ spss:['lab','교내 한정 · 학부생 다운로드 제한','학부생은 다운로드할 수 없어요. 교내에서 이용 가능한 장비를 담당 부서에 문의하세요.']},
+ kh:{
+ ms:['yes','Office 365 교외 사용 가능','학교의 공용 소프트웨어 안내에서 Office 365를 선택하세요. 교외 다운로드가 가능한 예외 항목이에요.'],
+ matlab:['yes','교외에서도 사용 가능','도서관 길잡이의 캠퍼스 라이선스 안내에서 MATLAB을 선택하세요.'],
+ adobe:['lab','캠퍼스 내 이용 조건','공용 소프트웨어는 교내 사용 조건이 있어요. 지원 앱과 설치 기기를 확인하세요.'],
+ han:['lab','한글은 교내 이용 조건','교내 유선망 및 설치 조건을 공식 안내에서 확인하세요.'],
+ sas:['lab','SAS는 교내 이용 조건','교내 유선망 및 설치 조건을 공식 안내에서 확인하세요.']},
+ kw:{
+ ms:['yes','Office 앱 최대 5대','학생은 재학·휴학 중 가입할 수 있어요. 정보화본부 로그인 후 Microsoft 365 가입 계정을 신청하세요. 연구원과정생은 별도 확인이 필요해요.','https://itservice.kangwon.ac.kr/itservice/conts/620/web.do','yes'],
+ han:['lab','학교 소유 PC에서만 이용','강릉·원주와 춘천·삼척의 제공 제품 표기가 달라요. 한글 항목을 확인하세요.'],
+ spss:['lab','학교 장비와 네트워크 인증 필요','공용 소프트웨어의 캠퍼스별 SPSS 동시접속 수와 설치 방법을 확인하세요.'],
+ matlab:['lab','공용 장비용 MATLAB 안내','학교 소유 기기 기준이에요. 학교 메일 등록과 라이선스 만료일을 확인하세요.'],
+ adobe:['lab','실습실 이용 대상 확인','공용 소프트웨어 안내에 멀티미디어 강좌 실습실 조건이 있어요. 캠퍼스별 대상과 앱을 확인하세요.'],
+ sas:['ask','소속 캠퍼스 확인 필요','SAS 9.4는 춘천·삼척 쪽 공용 소프트웨어 목록에 있어요. 캠퍼스와 장비를 먼저 확인하세요.']}}
+ function info(s,id,st){
+   const row=offers[s][id],school=schools.find(x=>x[0]===s);
+   const [status,title,detail,url,leave]=row||['unknown','학교 자료에서 확인 필요','현재 정리한 학교 자료에 이 제품의 지원 조건이 없어요. 미지원으로 단정하지 말고 정보화 부서에 확인하세요.'];
+   const common={id,name:products[id][0],cat:products[id][1],status,title,detail,url:url||school[2]};
+   if(!row)return common;
+   if(st==='leave'&&leave!=='yes')return {...common,status:leave==='no'?'no':'unknown',title:leave==='no'?'휴학생은 이용 대상에서 제외':'휴학생 자격 확인 필요',detail:leave==='no'?'휴학 중 신청과 이용이 제한돼요. 복학 후 모집 시기를 확인하세요.':'재학 기준으로 안내된 제품입니다. 휴학 중 사용 가능 여부는 학교 담당 부서에 확인하세요.'};
+   if(st==='grad')return {...common,status:'unknown',title:'졸업 후 계정 이용 여부 확인',detail:'재학생용 혜택을 그대로 적용할 수 없어요. 학교에 이용 종료일을 확인하고 개인 자료를 백업하세요.'};
+   return common;
+ }
+ return {schools,offers,products,questions,info}
+})();
+if(typeof module!=='undefined')module.exports=db;
