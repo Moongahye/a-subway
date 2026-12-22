@@ -112,6 +112,8 @@ const db=(()=>{
  offers.postech={"ms":["ask","Office 365 기반 Teams 이용","학술정보처의 Teams 이용 안내입니다. 학교 계정 생성 후 현재 사용 가능한 앱과 설치 범위를 확인하세요."]};
  schools.push(["un","울산과학기술원","https://adm-g.unist.ac.kr/wp-content/uploads/2025/08/1.-2025%ED%95%99%EB%85%84%EB%8F%84-%ED%9B%84%EA%B8%B0-%EB%8C%80%ED%95%99%EC%9B%90%EA%B3%BC%EC%A0%95-%EC%8B%A0%EC%9E%85%EC%83%9D-%EC%95%88%EB%82%B4%EC%9E%90%EB%A3%8C_1-1.pdf#page=20","교내 공용 라이선스 안내입니다. 개인 기기 설치 가능 여부는 정보화 담당 부서에 문의하세요."]);
  offers.un={"ms":["ask","교내 공용 소프트웨어 구분","교내 공용 라이선스 안내입니다. 개인 기기 설치 가능 여부는 정보화 담당 부서에 문의하세요."],"adobe":["ask","공용 Adobe 사용 범위 확인","교내 공용 라이선스 안내입니다. 개인 기기 설치 가능 여부는 정보화 담당 부서에 문의하세요."],"han":["ask","한컴오피스 이용 범위 확인","교내 공용 라이선스 안내입니다. 개인 기기 설치 가능 여부는 정보화 담당 부서에 문의하세요."]};
+ schools.push(["sej","세종대학교","https://www.sejong.ac.kr/kor/unilife/office365-signup.do","학교 홈페이지 오피스365계정신청 메뉴에서 계정을 만드세요. 미래교육원·세종어학원 등 제외 대상을 먼저 확인하세요."]);
+ offers.sej={"ms":["yes","학부·대학원 재학생 Office 신청","학교 홈페이지 오피스365계정신청 메뉴에서 계정을 만드세요. 미래교육원·세종어학원 등 제외 대상을 먼저 확인하세요."]};
  function info(s,id,st){
    const row=offers[s][id],school=schools.find(x=>x[0]===s);
    const [status,title,detail,url,leave]=row||['unknown','학교 자료에서 확인 필요','현재 정리한 학교 자료에 이 제품의 지원 조건이 없어요. 미지원으로 단정하지 말고 정보화 부서에 확인하세요.'];
