@@ -102,6 +102,8 @@ const db=(()=>{
  offers.kon={"ms":["ask","OneDrive 저장 공간 정책 확인","Office365 저장소 정책 변경 공지입니다. 계정별 용량과 데스크톱 앱 이용권은 별도로 확인하세요."]};
  schools.push(["hon","홍익대학교","https://it.hongik.ac.kr/it/0201.do","정보전산원 안내에서 학교 메일을 등록한 뒤 학생용 Office365 가입 항목을 확인하세요. 설치 가능 제품은 학교에 확인하세요."]);
  offers.hon={"ms":["ask","학생용 Office365 신청 절차","정보전산원 안내에서 학교 메일을 등록한 뒤 학생용 Office365 가입 항목을 확인하세요. 설치 가능 제품은 학교에 확인하세요."]};
+ schools.push(["sm","숙명여자대학교","https://www.sookmyung.ac.kr/kr/university-life/smart-campus03.do","학교의 스마트캠퍼스 안내에서 클라우드 서비스별 가입 조건과 저장 공간을 확인하세요."]);
+ offers.sm={"ms":["ask","Microsoft 365와 Google 계정 구분","학교의 스마트캠퍼스 안내에서 클라우드 서비스별 가입 조건과 저장 공간을 확인하세요."],"google":["ask","학교 Gmail 사용 안내","학교의 스마트캠퍼스 안내에서 클라우드 서비스별 가입 조건과 저장 공간을 확인하세요."]};
  function info(s,id,st){
    const row=offers[s][id],school=schools.find(x=>x[0]===s);
    const [status,title,detail,url,leave]=row||['unknown','학교 자료에서 확인 필요','현재 정리한 학교 자료에 이 제품의 지원 조건이 없어요. 미지원으로 단정하지 말고 정보화 부서에 확인하세요.'];
