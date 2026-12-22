@@ -22,11 +22,9 @@ const db=(()=>{
  bi:['Power BI','데이터·공학','파워비아이 시각화'],
  google:['Google Workspace','문서·발표','구글 워크스페이스']
  };
- const questions=[
- ['office-suites-document-tools-ko','오피스·문서','가장 좋은 오피스 및 문서 도구는?'],
- ['creative-best-general-6','디자인','디자이너들이 많이 쓰는 프로그램 뭐 있어?'],
- ['data-analytics-software-tools-ko','데이터 분석','가장 좋은 데이터 분석 소프트웨어는?']
- ];
+ const extra=typeof module!=='undefined'?require('./catalog.js'):catalog;
+ Object.assign(products,extra.products);
+ const questions=extra.questions;
  // Exact license family, permitted context, verification steps, override URL, leave status.
  const offers={
  sk:{

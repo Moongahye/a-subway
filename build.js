@@ -24,8 +24,8 @@ async function getData(){
  if(!process.env.GENRANK_API_KEY&&fs.existsSync(path.join(__dirname,'.env.local')))process.loadEnvFile(path.join(__dirname,'.env.local'));
  return new Promise((resolve,reject)=>api({method:'GET'},{setHeader(){},end(content){resolve(JSON.parse(content))}}).catch(reject));
 }
-async function build(){
- const d=sanitize(await getData());
+async function build(measured){
+ const d=sanitize(measured||await getData());
  const schools=db.schools.map(([s,name,url])=>'<p><a href="'+url+'" target="_blank" rel="noopener">'+esc(name)+'</a>'+Object.keys(db.offers[s]).map(id=>esc(db.products[id][0])).join(' · ')+'</p>').join('');
  const records=d.results.map(({topic,rows})=>{
  const [slug,,question]=db.questions[topic],items=[...new Set(rows.flatMap(r=>r.items))];
@@ -38,4 +38,4 @@ async function build(){
  console.log('Published edition',d.week,d.results.map(x=>x.rows.length));
 }
 if(require.main===module)build().catch(e=>{console.error(e.message);process.exitCode=1});
-module.exports={sanitize};
+module.exports={sanitize,build};

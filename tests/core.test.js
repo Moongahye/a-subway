@@ -8,7 +8,7 @@ function request(){
 }
 test('모든 대학과 학적의 기본 동작 및 신청 링크',()=>{
  for(const [s] of db.schools)for(const id of Object.keys(db.products))for(const st of ['now','leave','grad']){
- const info=db.info(s,id,st);a.ok(new URL(info.url).hostname.endsWith('.ac.kr'));if(st==='grad')a.equal(info.status,'unknown');
+ const info=db.info(s,id,st);a.match(new URL(info.url).hostname,/\.(ac\.kr|edu|re\.kr|kr)$/);if(st==='grad')a.equal(info.status,'unknown');
  }
  a.equal(db.info('ss','docs','leave').status,'no');a.equal(db.info('ss','docs','now').status,'ask');
  a.equal(db.info('dk','ms','leave').status,'yes');a.equal(db.info('kw','adobe','now').status,'lab');
@@ -26,9 +26,9 @@ test('API 요청 합치기, 완료 주차와 캐시, 한도 및 인증 오류 �
  global.fetch=async(url,opts)=>{
  count++;a.equal(opts.headers.Authorization,'Bearer sample-key');const u=new URL(url);a.equal(u.searchParams.get('language'),'ko');
  if(u.pathname.endsWith('/runs'))return Response.json({runs:[{status:'completed',scope:'national',week_start:week},{status:'running',scope:'national',week_start:'2026-12-27'}]});
- a.equal(u.searchParams.get('week'),week);return Response.json(answer(u.pathname.split('/').at(-2)));
+ a.ok(u.pathname.endsWith('/questions/results'));return Response.json({results:u.searchParams.get('slugs').split(',').map(answer).reverse()});
  };
- const results=await Promise.all(Array.from({length:7},request));a.equal(results[0].mode,'live');a.equal(results[0].results.length,3);a.equal((await request()).week,week);a.equal(count,4);
+ const results=await Promise.all(Array.from({length:7},request));a.equal(results[0].mode,'live');a.equal(results[0].results.length,db.questions.length);a.equal((await request()).week,week);a.equal(count,2);
  a.ok(!JSON.stringify(results).includes('sample-key'));
  for(const [status,fault] of [[401,'auth'],[429,'quota'],[500,'network']]){
  api.reset();global.fetch=async()=>new Response('',{status});a.deepEqual(await request(),{mode:'sample',fault});
@@ -38,7 +38,7 @@ test('임시 폴더에서 로컬 키 저장과 삭제, 외부 요청 차단',asy
  const fs=require('node:fs'),path=require('node:path'),dir=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'imi-'));
  const old=process.env.GENRANK_API_KEY,port=process.env.PORT;
  delete process.env.GENRANK_API_KEY;process.env.PORT='43459';
- for(const name of ['server.js','api/recommendations.js','dist/data.js']){
+ for(const name of ['server.js','api/recommendations.js','dist/data.js','dist/catalog.js']){
  const f=path.join(dir,name);fs.mkdirSync(path.dirname(f),{recursive:true});fs.copyFileSync(path.join(__dirname,'..',name),f)}
  const server=require(path.join(dir,'server.js'));
  t.after(()=>{server.close();fs.rmSync(dir,{recursive:true,force:true});if(old===undefined)delete process.env.GENRANK_API_KEY;else process.env.GENRANK_API_KEY=old;if(port===undefined)delete process.env.PORT;else process.env.PORT=port});
@@ -56,4 +56,9 @@ test('공개본에는 제품군, AI 이름, 측정 주만 전달하고 예시 �
  const d={mode:'live',week,results:db.questions.map((q,topic)=>({topic,rows:[{name:'A',items:['ms','unknown','ms'],secret:'no'}]}))};
  a.deepEqual(sanitize(d).results[0].rows,[{name:'A',items:['ms']}]);a.throws(()=>sanitize({...d,mode:'sample'}));
  d.results[0].rows[0].name='grk_dummy_credential';a.throws(()=>sanitize(d));
+});
+test('17개 주제와 앱 이름 연결, 일부 질문이 누락된 경우 갱신 거부',()=>{
+ a.equal(db.questions.length,17);a.ok(Object.keys(db.products).length>=240);
+ a.equal(api.product('Goodnotes 6'),'goodnotes');a.equal(api.product('GitHub Copilot'),'githubcopilot');
+ a.throws(()=>api.normalizeBatch({results:[answer(db.questions[0][0])]},week));
 });

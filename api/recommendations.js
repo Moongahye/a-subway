@@ -1,5 +1,7 @@
 'use strict';
 const {questions}=require('../dist/data.js');
+const catalog=require('../dist/catalog');
+const byName=new Map([...Object.entries(catalog.products).map(([id,[label]])=>[label,id]),...Object.entries(catalog.names)].map(([k,v])=>[k.trim().toLowerCase(),v]));
 const aliases={
  ms:/^(마이크로소프트365|microsoft365|오피스365|office365|microsoftoffice365|msoffice365|microsoftoffice|msoffice|microsoftexcel|microsoftword|microsoftpowerpoint|엑셀|excel|powerpoint|파워포인트|word)$/,
  adobe:/^(adobe|어도비)?(creativecloud|creativecloudcc|photoshop|포토샵|illustrator|일러스트레이터|indesign|인디자인|aftereffects|애프터이펙트|premierepro|프리미어프로|adobexd|포토숍)$/,
@@ -8,6 +10,7 @@ const aliases={
  figma:/^(figma|피그마)$/,canva:/^(canva|캔바)$/,bi:/^(microsoft)?powerbi$/,tableau:/^(tableau|태블로)$/,google:/^(googleworkspace|구글워크스페이스)$/
 };
 function product(value){
+ const exact=byName.get(String(value).trim().toLowerCase());if(exact)return exact;
  const parts=String(value).split(/[()（）]/);
  for(const part of parts){
   const word=part.toLowerCase().replace(/[\s.·/-]+/g,'');
@@ -26,6 +29,14 @@ function normalize(data,week,topic){
  if(!rows.length)throw Error('data');
  return {topic,rows};
 }
+function normalizeBatch(payload,week){
+ if(!Array.isArray(payload?.results))throw Error('data');
+ return questions.map(([slug],i)=>{
+  const row=payload.results.find(val=>val.question?.slug===slug);
+  if(!row)throw Error('data');
+  return normalize(row,week,i);
+ });
+}
 async function call(path,key){
  const r=await fetch('https://www.genrank.com/api/v2'+path,{headers:{Authorization:'Bearer '+key},signal:AbortSignal.timeout(8000),redirect:'error'});
  if(!r.ok){const error=Error([401,403].includes(r.status)?'auth':r.status===429?'quota':'network');error.delay=Number(r.headers.get('Retry-After'))||0;throw error}
@@ -41,7 +52,8 @@ async function refresh(key,epoch){
   if(!week)throw Error('data');
   let value=snapshot;
   if(!value||week!==value.week){
-   const results=await Promise.all(questions.map(async ([slug],i)=>normalize(await call('/questions/'+slug+'/results?language=ko&week='+week,key),week,i)));
+   const payload=await call('/questions/results?language=ko&slugs='+questions.map(q=>encodeURIComponent(q[0])).join(','),key);
+   const results=normalizeBatch(payload,week);
    value={week,results,mode:'live'};
   }
   if(epoch!==generation)return;
@@ -71,3 +83,4 @@ module.exports=serve;
 module.exports.reset=()=>{generation++;clear()};
 module.exports.normalize=normalize;
 module.exports.product=product;
+module.exports.normalizeBatch=normalizeBatch;
