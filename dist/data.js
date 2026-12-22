@@ -96,6 +96,8 @@ const db=(()=>{
  offers.it={"ms":["yes","재학 중 Office 내려받기","학생포털의 연계IT서비스에서 클라우드를 선택한 뒤 Office365에 가입하세요."]};
  schools.push(["dong","동국대학교","https://law.dongguk.edu/cmmn/fileDown.do?filename=%28%EB%B6%99%EC%9E%841%29+%ED%95%99%EC%8A%B5%EC%97%AD%EB%9F%89%EA%B0%95%ED%99%94+%EC%9B%8C%ED%81%AC%EC%88%8D%281%29+%EC%95%88%EB%82%B4.pdf&filepath=%2Flaw%2Ffiles%2Farticle%2Fnotice1%2F194182%2F&filerealname=C4CEBE17775D4C15B37610A75162BFFC.pdf#page=3","학교 홈페이지 로그인 후 재학생 메뉴에서 오피스365를 선택하세요. 현재 학기 자격과 설치 범위는 별도 확인이 필요해요."]);
  offers.dong={"ms":["ask","재학생 오피스365 가입 경로","학교 홈페이지 로그인 후 재학생 메뉴에서 오피스365를 선택하세요. 현재 학기 자격과 설치 범위는 별도 확인이 필요해요."]};
+ schools.push(["hufs","한국외국어대학교","https://office.hufs.ac.kr/ASP2/ServiceInfo.aspx","학교 Office 365 사이트의 서비스 안내에서 학생 계정 가입과 설치 방법을 확인하세요."]);
+ offers.hufs={"ms":["yes","재학생용 Office 설치","학교 Office 365 사이트의 서비스 안내에서 학생 계정 가입과 설치 방법을 확인하세요."]};
  function info(s,id,st){
    const row=offers[s][id],school=schools.find(x=>x[0]===s);
    const [status,title,detail,url,leave]=row||['unknown','학교 자료에서 확인 필요','현재 정리한 학교 자료에 이 제품의 지원 조건이 없어요. 미지원으로 단정하지 말고 정보화 부서에 확인하세요.'];
