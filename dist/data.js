@@ -76,6 +76,8 @@ const db=(()=>{
  offers.ew={"ms":["yes","Office 최대 5대","이화포탈정보시스템의 Office365에서 계정을 받은 후 설치 메뉴를 확인하세요."],"matlab":["ask","MathWorks 가입 조건 확인","학교 이메일로 MathWorks에 가입하고 공용소프트웨어 페이지에서 설치 자격을 확인하세요."]};
  schools.push(["sg","서강대학교","https://scc.sogang.ac.kr/it/smart02_03.html","정보통신원에서 오피스365 계정을 신청하고 로그인 후 설치 메뉴를 확인하세요."]);
  offers.sg={"ms":["yes","재학생 PC용 Office 설치","정보통신원에서 오피스365 계정을 신청하고 로그인 후 설치 메뉴를 확인하세요."],"matlab":["ask","학생용 MATLAB 이용 안내","학생소프트웨어 이용 페이지에서 신청 과정과 사용 기기를 확인하세요.","https://new-cms.sogang.ac.kr/cdes/8207/subview.do"]};
+ schools.push(["uos","서울시립대학교","https://admission.uos.ac.kr/ithelpdesk/html/hw-sw/office365.do?identified=anonymous&menuid=1089003004000000000","서울시립대 포털의 Office 365 메뉴에서 계정을 신청하세요. OneDrive, OneNote, Teams도 안내돼요."]);
+ offers.uos={"ms":["yes","재학생 대상 Office 365 지원","서울시립대 포털의 Office 365 메뉴에서 계정을 신청하세요. OneDrive, OneNote, Teams도 안내돼요."]};
  function info(s,id,st){
    const row=offers[s][id],school=schools.find(x=>x[0]===s);
    const [status,title,detail,url,leave]=row||['unknown','학교 자료에서 확인 필요','현재 정리한 학교 자료에 이 제품의 지원 조건이 없어요. 미지원으로 단정하지 말고 정보화 부서에 확인하세요.'];
