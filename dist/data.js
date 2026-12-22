@@ -80,6 +80,8 @@ const db=(()=>{
  offers.uos={"ms":["yes","재학생 대상 Office 365 지원","서울시립대 포털의 Office 365 메뉴에서 계정을 신청하세요. OneDrive, OneNote, Teams도 안내돼요."]};
  schools.push(["pu","부산대학교","https://uitc.pusan.ac.kr/uitc/12056/subview.do?enc=Zm5jdDF8QEB8JTJGYmJzJTJGdWl0YyUyRjE1MTglMkYxNDIyOTk4JTJGYXJ0Y2xWaWV3LmRvJTNG","학생지원시스템에서 부산대 이메일을 확인한 뒤 정보화본부 공지의 Microsoft 365 가입 방법을 따라주세요."]);
  offers.pu={"ms":["yes","Microsoft 365 학교 메일 인증","학생지원시스템에서 부산대 이메일을 확인한 뒤 정보화본부 공지의 Microsoft 365 가입 방법을 따라주세요."]};
+ schools.push(["kn","경북대학교","https://knupia2.knu.ac.kr/guidebook/files/basic-html/page76.html","2025 대학 안내에 등재된 제품입니다. 정보화본부 공용소프트웨어에서 이번 학기 제공 여부와 장비 제한을 먼저 확인하세요."]);
+ offers.kn={"ms":["ask","Office 365 이용 자격 확인","2025 대학 안내에 등재된 제품입니다. 정보화본부 공용소프트웨어에서 이번 학기 제공 여부와 장비 제한을 먼저 확인하세요."],"matlab":["ask","MATLAB 지원 범위 확인","2025 대학 안내에 등재된 제품입니다. 정보화본부 공용소프트웨어에서 이번 학기 제공 여부와 장비 제한을 먼저 확인하세요."],"spss":["ask","SPSS 사용 조건 확인","2025 대학 안내에 등재된 제품입니다. 정보화본부 공용소프트웨어에서 이번 학기 제공 여부와 장비 제한을 먼저 확인하세요."]};
  function info(s,id,st){
    const row=offers[s][id],school=schools.find(x=>x[0]===s);
    const [status,title,detail,url,leave]=row||['unknown','학교 자료에서 확인 필요','현재 정리한 학교 자료에 이 제품의 지원 조건이 없어요. 미지원으로 단정하지 말고 정보화 부서에 확인하세요.'];
