@@ -116,6 +116,8 @@ const db=(()=>{
  offers.sej={"ms":["yes","학부·대학원 재학생 Office 신청","학교 홈페이지 오피스365계정신청 메뉴에서 계정을 만드세요. 미래교육원·세종어학원 등 제외 대상을 먼저 확인하세요."]};
  schools.push(["ga","가천대학교","https://www.gachon.ac.kr/bbs/kor/475/141902/download.do#page=9","학교 포털 로그인 후 전체보기에서 Office365를 선택하고 설치 방법을 확인하세요."]);
  offers.ga={"ms":["yes","포털의 Office 설치 경로","학교 포털 로그인 후 전체보기에서 Office365를 선택하고 설치 방법을 확인하세요."]};
+ schools.push(["ic","인천대학교","https://hrd.inu.ac.kr/itcenter/6955/subview.do","정보전산원 MS Office 365 계정 안내에서 학생 가입 절차를 확인하세요."]);
+ offers.ic={"ms":["yes","PC 및 모바일 Office 지원","정보전산원 MS Office 365 계정 안내에서 학생 가입 절차를 확인하세요."]};
  function info(s,id,st){
    const row=offers[s][id],school=schools.find(x=>x[0]===s);
    const [status,title,detail,url,leave]=row||['unknown','학교 자료에서 확인 필요','현재 정리한 학교 자료에 이 제품의 지원 조건이 없어요. 미지원으로 단정하지 말고 정보화 부서에 확인하세요.'];
