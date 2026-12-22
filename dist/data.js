@@ -72,6 +72,8 @@ const db=(()=>{
  offers.cau={"ms":["yes","재학생·휴학생 Office 지원","학사가이드의 학생용 오피스365와 학교 자산용 프로그램을 구분해 주세요.",null,"yes"],"spss":["lab","교내 학교 자산 PC 조건","학사가이드의 학생용 오피스365와 학교 자산용 프로그램을 구분해 주세요."]};
  schools.push(["yon","연세대학교","https://o365.yonsei.ac.kr/Pages/ServiceInfo.aspx","연세대 Office 365 가입 사이트에서 학교 계정을 등록하고 설치 안내를 확인하세요."]);
  offers.yon={"ms":["yes","재학생용 Office 365 지원","연세대 Office 365 가입 사이트에서 학교 계정을 등록하고 설치 안내를 확인하세요."]};
+ schools.push(["ew","이화여자대학교","https://www.ewha.ac.kr/ewha/life/software.do","이화포탈정보시스템의 Office365에서 계정을 받은 후 설치 메뉴를 확인하세요."]);
+ offers.ew={"ms":["yes","Office 최대 5대","이화포탈정보시스템의 Office365에서 계정을 받은 후 설치 메뉴를 확인하세요."],"matlab":["ask","MathWorks 가입 조건 확인","학교 이메일로 MathWorks에 가입하고 공용소프트웨어 페이지에서 설치 자격을 확인하세요."]};
  function info(s,id,st){
    const row=offers[s][id],school=schools.find(x=>x[0]===s);
    const [status,title,detail,url,leave]=row||['unknown','학교 자료에서 확인 필요','현재 정리한 학교 자료에 이 제품의 지원 조건이 없어요. 미지원으로 단정하지 말고 정보화 부서에 확인하세요.'];
