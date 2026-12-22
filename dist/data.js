@@ -86,6 +86,8 @@ const db=(()=>{
  offers.jj={"ms":["yes","학생도 교외 사용 가능","학교 Office365 이용 안내 메뉴에서 신청하세요."],"matlab":["yes","교외 사용 지원","공용 소프트웨어 페이지에서 MATLAB 안내를 찾아 신청하세요."],"adobe":["lab","공용 PC 및 대여 수량 제한","학내 공용 PC용이며 수량이 한정된 프로그램입니다. 담당 교직원에게 문의하세요."],"spss":["lab","교내 공용 장비 조건","학내 공용 PC용이며 수량이 한정된 프로그램입니다. 담당 교직원에게 문의하세요."],"sas":["lab","교내 공용 장비 조건","학내 공용 PC용이며 수량이 한정된 프로그램입니다. 담당 교직원에게 문의하세요."]};
  schools.push(["jnu","전남대학교","https://webgs.jnu.ac.kr/Data/tmfiles/webgs/download/pdf/2025-guide.pdf#page=56","대학포털의 커뮤니케이션에서 MS Office365를 선택하세요. 2025년 안내이므로 최신 조건을 확인하세요."]);
  offers.jnu={"ms":["yes","재학생 Office 365 안내","대학포털의 커뮤니케이션에서 MS Office365를 선택하세요. 2025년 안내이므로 최신 조건을 확인하세요."]};
+ schools.push(["aj","아주대학교","https://www.ajou.ac.kr/gsis/notice/faq.do?articleNo=343642&mode=view&title=Microsoft365+%28AjouO365%29+App+Usage+Guide+and+Troubleshooting","AjouO365 계정과 기기 수를 확인한 뒤 학교의 사용 가이드에서 설치 절차를 따라가세요."]);
+ offers.aj={"ms":["yes","AjouO365 설치 안내","AjouO365 계정과 기기 수를 확인한 뒤 학교의 사용 가이드에서 설치 절차를 따라가세요."]};
  function info(s,id,st){
    const row=offers[s][id],school=schools.find(x=>x[0]===s);
    const [status,title,detail,url,leave]=row||['unknown','학교 자료에서 확인 필요','현재 정리한 학교 자료에 이 제품의 지원 조건이 없어요. 미지원으로 단정하지 말고 정보화 부서에 확인하세요.'];
