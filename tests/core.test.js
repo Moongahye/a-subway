@@ -68,3 +68,9 @@ test('대학알리미 전체 항목과 학교별 공지 구분',()=>{
  a.equal(db.schools.filter(s=>s[2]).length,34);
  for(const [id,name,url,,area] of db.schools){a.ok(area,name);if(!url)a.equal(db.info(id,'ms','now').status,'unknown')}
 });
+
+test('모든 제작사 안내는 등록 앱과 HTTPS 공식 주소에 연결',()=>{
+ const offers=require('../dist/benefits.js');
+ for(const [id,entry] of Object.entries(offers)){a.ok(db.products[id],id);a.equal(new URL(entry[3]).protocol,'https:')}
+ a.equal(offers.notion[0],'학생 혜택');a.equal(db.info('sk','notion','now').status,'unknown');
+});

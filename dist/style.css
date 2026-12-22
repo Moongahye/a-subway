@@ -85,3 +85,11 @@ label span{font-size:13px;margin-bottom:5px}.field{height:45px}.field i{left:9px
 .card h3,#dlgTitle{overflow-wrap:anywhere}.filters{flex-wrap:wrap}.filters .only{margin-left:0}
 @media(max-width:610px){.schoolWrap .label{font-size:13px;margin-bottom:5px}#changeSchool{padding:0 24px 0 32px;font-size:14px}.helper{gap:10px;margin-bottom:18px}#totals{font-size:12px}.helper button{font-size:12px}.filters{gap:6px}.filters button{font-size:12px;padding:0 9px;min-height:34px}}
 @media(max-width:380px){#changeSchool{padding-left:10px}#totals{width:100%}}
+
+.badge.vendor{background:#e9eeff;color:#3344a6}.vendorbox{margin-top:16px;padding:17px;border-radius:15px;background:#f0f3ff}
+#panel .vendorbox h3{margin-top:10px}
+.alt{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;padding:12px 0;border-bottom:1px solid #e7eaf3}.alt button{justify-content:flex-start;text-align:left;overflow-wrap:anywhere}.alt span{color:#425593;font-size:13px}.alt a{grid-column:1/-1;font-size:13px}
+.card h3 button{font:inherit;text-align:left;overflow-wrap:anywhere;max-width:100%}
+#heading span{font-weight:600;font-size:15px;white-space:nowrap;letter-spacing:-.03em}
+#perks,#only,#aiOnly{background:#f2f5ff;color:#34468d}#perks.active,#only.active,#aiOnly.active{color:white;background:#2e43b3}
+#statusline a{font-weight:600}

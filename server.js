@@ -34,7 +34,7 @@ const app=http.createServer(async(req,res)=>{
    recommendations.reset();return json(res,200,{saved:!!process.env.GENRANK_API_KEY})
   }
   const file=url.pathname==='/'?'index.html':url.pathname.slice(1);
-  const files={'index.html':'text/html','style.css':'text/css','app.js':'text/javascript','catalog.js':'text/javascript','schools.js':'text/javascript','data.js':'text/javascript','hero.svg':'image/svg+xml','icon.svg':'image/svg+xml'};
+  const files={'index.html':'text/html','style.css':'text/css','app.js':'text/javascript','catalog.js':'text/javascript','schools.js':'text/javascript','benefits.js':'text/javascript','data.js':'text/javascript','hero.svg':'image/svg+xml','icon.svg':'image/svg+xml'};
   if(req.method!=='GET'||!Object.hasOwn(files,file))return json(res,404,{});
   res.writeHead(200,{'Content-Type':files[file]+'; charset=utf-8','Cache-Control':'no-cache'});
   res.end(fs.readFileSync(path.join(__dirname,'dist',file)));
