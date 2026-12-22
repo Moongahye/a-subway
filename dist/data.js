@@ -108,6 +108,8 @@ const db=(()=>{
  offers.gyeong={"ms":["yes","재학생용 Microsoft 365 설치","통합 IT 서비스의 재학생용 소프트웨어 메뉴에서 Microsoft 365 Student Advantage 절차를 확인하세요."]};
  schools.push(["ki","한국과학기술원","https://io.kaist.ac.kr/static/data/Student%20Handbook%202021.pdf#page=34","KAIST 학생 안내서의 인트라넷 소프트웨어 항목에서 프로그램을 찾고 설치 기기 및 최신 계약을 확인하세요."]);
  offers.ki={"ms":["ask","교내 라이선스 내려받기 안내","KAIST 학생 안내서의 인트라넷 소프트웨어 항목에서 프로그램을 찾고 설치 기기 및 최신 계약을 확인하세요."],"matlab":["ask","MATLAB 설치 조건 확인","KAIST 학생 안내서의 인트라넷 소프트웨어 항목에서 프로그램을 찾고 설치 기기 및 최신 계약을 확인하세요."],"adobe":["ask","Adobe 앱별 권한 확인","KAIST 학생 안내서의 인트라넷 소프트웨어 항목에서 프로그램을 찾고 설치 기기 및 최신 계약을 확인하세요."]};
+ schools.push(["postech","포항공과대학교","https://oldaia.postech.ac.kr/%EA%B0%95%EB%A0%A5%ED%95%9C-%ED%98%91%EC%97%85%ED%88%B4-ms-teams-%EC%86%8C%EA%B0%9C/","학술정보처의 Teams 이용 안내입니다. 학교 계정 생성 후 현재 사용 가능한 앱과 설치 범위를 확인하세요."]);
+ offers.postech={"ms":["ask","Office 365 기반 Teams 이용","학술정보처의 Teams 이용 안내입니다. 학교 계정 생성 후 현재 사용 가능한 앱과 설치 범위를 확인하세요."]};
  function info(s,id,st){
    const row=offers[s][id],school=schools.find(x=>x[0]===s);
    const [status,title,detail,url,leave]=row||['unknown','학교 자료에서 확인 필요','현재 정리한 학교 자료에 이 제품의 지원 조건이 없어요. 미지원으로 단정하지 말고 정보화 부서에 확인하세요.'];
