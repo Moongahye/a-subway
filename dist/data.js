@@ -92,6 +92,8 @@ const db=(()=>{
  offers.kook={"ms":["yes","Office 앱 5대 설치 조건","정보통신처의 Microsoft 365 이용방법에서 계정 자격과 저장 공간을 확인하세요."]};
  schools.push(["soong","숭실대학교","https://ssu.ac.kr/%EB%8C%80%ED%95%99%EC%83%9D%ED%99%9C/%EA%B5%90%EB%82%B4%EC%83%9D%ED%99%9C%EC%A7%80%EC%9B%90/it%EC%A7%80%EC%9B%90-%EC%84%9C%EB%B9%84%EC%8A%A4/%EC%9D%B4%EB%A9%94%EC%9D%BC%EC%95%88%EB%82%B4/","학교의 Office365 서비스에서 사용 대상과 신청 방법을 확인하세요. 공용 PC용 라이선스와 별개입니다."]);
  offers.soong={"ms":["yes","재학생 Office365 서비스","학교의 Office365 서비스에서 사용 대상과 신청 방법을 확인하세요. 공용 PC용 라이선스와 별개입니다."]};
+ schools.push(["it","서울과학기술대학교","https://itc.seoultech.ac.kr/service/cloud/","학생포털의 연계IT서비스에서 클라우드를 선택한 뒤 Office365에 가입하세요."]);
+ offers.it={"ms":["yes","재학 중 Office 내려받기","학생포털의 연계IT서비스에서 클라우드를 선택한 뒤 Office365에 가입하세요."]};
  function info(s,id,st){
    const row=offers[s][id],school=schools.find(x=>x[0]===s);
    const [status,title,detail,url,leave]=row||['unknown','학교 자료에서 확인 필요','현재 정리한 학교 자료에 이 제품의 지원 조건이 없어요. 미지원으로 단정하지 말고 정보화 부서에 확인하세요.'];
