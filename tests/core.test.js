@@ -38,7 +38,7 @@ test('임시 폴더에서 로컬 키 저장과 삭제, 외부 요청 차단',asy
  const fs=require('node:fs'),path=require('node:path'),dir=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'imi-'));
  const old=process.env.GENRANK_API_KEY,port=process.env.PORT;
  delete process.env.GENRANK_API_KEY;process.env.PORT='43459';
- for(const name of ['server.js','api/trend.js','api/search.js','api/recommendations.js','dist/data.js','dist/catalog.js','dist/schools.js']){
+ for(const name of ['server.js','api/trend.js','api/search.js','api/recommendations.js','dist/data.js','dist/catalog.js','dist/schools.js','dist/campuses.js','dist/licenses.js']){
  const f=path.join(dir,name);fs.mkdirSync(path.dirname(f),{recursive:true});fs.copyFileSync(path.join(__dirname,'..',name),f)}
  const server=require(path.join(dir,'server.js'));
  t.after(()=>{server.close();fs.rmSync(dir,{recursive:true,force:true});if(old===undefined)delete process.env.GENRANK_API_KEY;else process.env.GENRANK_API_KEY=old;if(port===undefined)delete process.env.PORT;else process.env.PORT=port});
@@ -65,7 +65,7 @@ test('17개 주제와 앱 이름 연결, 일부 질문이 누락된 경우 갱�
 
 test('대학알리미 전체 항목과 학교별 공지 구분',()=>{
  a.equal(db.schools.length,403);a.equal(new Set(db.schools.map(s=>s[0])).size,403);
- a.equal(db.schools.filter(s=>s[2]).length,34);
+ a.equal(db.schools.filter(s=>s[2]).length,db.schoolsWithRules);a.ok(db.schoolsWithRules>=155);
  for(const [id,name,url,,area] of db.schools){a.ok(area,name);if(!url)a.equal(db.info(id,'ms','now').status,'unknown')}
 });
 
@@ -137,4 +137,49 @@ test('공유 문서에는 스크립트 실행 전부터 학적별 판정, 신청
  a.match(render(d,'/task/'+db.questions[2][0]),/데이터 분석/);
  for(const part of ['/app/__proto__','/school/constructor','/check/ss/xxx/docs','/app/%2F','/app/%22%3E','/app/%E2'])a.equal(render(d,part),undefined);
  for(const [,u] of sitemap().matchAll(/<loc>https:\/\/imisatda.vercel.app([^<]+)</g))a.ok(g.route(u),u);
+});
+
+test('모든 학교와 캠퍼스의 공시 번호, 전화, 공식 출처, 학교별 링크가 고유하다',()=>{
+ const g=require('../dist/guide'),seen=new Set(),paths=new Set();
+ a.equal(db.countCampuses,456);a.ok(db.countRules>=233);
+ for(const [s,college] of db.schools){
+  const path=db.schoolPath(s);
+  a.equal(g.route(path).s,s);a.ok(!paths.has(path));paths.add(path);
+  const campuses=db.contacts[s];a.ok(campuses.length,college);
+  for(const [index,[number,label,phone,home]] of campuses.entries()){
+   a.match(number,/^\d{7}$/);a.ok(!seen.has(number));seen.add(number);
+   a.ok(label);a.match(phone,/^(?:0\d{1,2}-\d{3,4}-\d{4}|1\d{3}-\d{4})$/);
+   if(home)a.equal(new URL(home).protocol,'https:');
+   const query='?campus='+number;
+   a.equal(g.contactPosition(s,query),index);
+   const help=g.help(s,'leave','ms',index,true);
+   a.ok(help.includes('tel:'+phone.replaceAll('-',''))&&help.includes(db.disclosure(number)),college);
+   a.match(help,/휴학생입니다/);a.match(help,/Microsoft 365/);
+  }
+  a.equal(g.contactPosition(s,'?campus=<wrong>'),0);
+  for(const [id,row] of Object.entries(db.offers[s])){
+   a.ok(!!db.products[id]&&row[2],s+' '+id);
+   const url=new URL(db.info(s,id,'now').url);a.equal(url.protocol,'https:');
+   a.doesNotMatch(url.href,/google\.com\/search|jsessionid|token=/i);
+  }
+ }
+ a.equal(paths.size,403);a.equal(seen.size,456);
+});
+test('미확인 앱을 대학 계약으로 표시하지 않으며 내부 문의문은 안전하게 표시한다',()=>{
+ const g=require('../dist/guide'),s='u_정석대학';
+ a.equal(db.info(s,'ms','now').status,'unknown');
+ const body=g.help(s,'now',null,0,true,'<script>test</script>');
+ a.doesNotMatch(body,/<script>|href="http:\/\/"/);a.match(body,/&lt;script&gt;/);
+ a.match(body,/02-2660-5390/);a.match(body,/아직 확인되지/);
+ a.equal(db.info('u_가야대학교김해','ms','leave').status,'yes');
+ a.equal(db.info('u_한경국립대학교','adobe','now').status,'lab');
+ a.equal(db.info('u_한경국립대학교','adobe','leave').status,'unknown');
+});
+test('개별 학교·캠퍼스의 HTML은 접속 즉시 도움말과 신청 근거를 표시한다',()=>{
+ const {render}=require('../render'),d=require('../dist/edition.json');
+ const page=render(d,'/school/0002748');
+ a.ok(page.includes('가야대학교(김해)')&&page.includes('055-330-1000'));
+ a.match(page,/학교별 페이지/);a.match(page,/class="hasRules"/);a.ok(page.indexOf('id="schoolHelp"')<page.indexOf('id="proof"'));
+ a.match(render(d,'/school/0000584','?campus=0002912'),/064-754-7100/);
+ a.match(render(d,'/school/0000288'),/학.*대표번호/);
 });

@@ -26,10 +26,18 @@
 
 ## 데이터와 범위
 
-- 학교명·줄임말·지역으로 [2026년 대학알리미 공시대상학교](https://m.academyinfo.go.kr/intro/intro0350/intro.do) 403곳을 검색합니다. 별도 검토한 대학 34곳에는 학적·장비 조건 등 74개 학교별 안내가 있습니다. 다른 대학은 공지 검색으로 연결됩니다. 미확인은 미지원 판정이 아닙니다.
+- 학교명·줄임말·지역으로 [2026년 대학알리미 공시대상학교](https://m.academyinfo.go.kr/intro/intro0350/intro.do) 403곳을 검색합니다. 403곳 모두 학교별 안내 페이지와 공시 원문, 대표전화가 있습니다. 대학알리미의 456개 캠퍼스별 공시를 연결했습니다. 대표번호는 해당 대학에서 담당 부서를 찾을 때 쓰는 번호입니다.
+- 앱별 이용 조건은 대학 155곳에서 확인한 233건을 표시합니다. 248곳은 개별 계약을 확인해야 합니다. 계정 발급, 개인 설치, 실습실용 라이선스를 구분하고 어떤 안내에서도 모바일 앱이나 데스크톱 설치를 일괄 보장하지 않습니다. 학교와 앱 이름을 검색하면 학교 도메인에서 공지를 찾거나 현재 학적에 맞는 문의 문구를 복사할 수 있습니다.
 - 앱 247개 제품군을 7개 분야로 나누고, 53개 제품군에는 학생 인증, 할인, 무료 도구, 공식 서비스 이용 조건 등 제작사 안내를 따로 연결했습니다. 대학과의 계약 여부는 학교 공식 안내에서 따로 확인합니다.
 - 2026.12.20 시작 주의 한국어 질문 17개, 정상 답변 102개를 초기 화면에 반영했습니다. 학교 조건 확인 기간은 2026.12.22~24입니다. 다른 주차에는 분석 결과가 달라질 수 있습니다.
-- [학교](https://imisatda.vercel.app/school/sk), [앱](https://imisatda.vercel.app/app/ms), [과제](https://imisatda.vercel.app/task/data-analytics-software-tools-ko), [학적별 결과](https://imisatda.vercel.app/check/dk/leave/ms)에 각각 고유 주소가 있습니다. [사이트맵](https://imisatda.vercel.app/sitemap.xml)에 근거가 있는 대학과 학적별 결과 등을 포함해 521개 주소를 등록했습니다.
+- [학교](https://imisatda.vercel.app/school/sk), [앱](https://imisatda.vercel.app/app/ms), [과제](https://imisatda.vercel.app/task/data-analytics-software-tools-ko), [학적별 결과](https://imisatda.vercel.app/check/dk/leave/ms)에 각각 고유 주소가 있습니다. [사이트맵](https://imisatda.vercel.app/sitemap.xml)에 403개 대학의 안내와 학적별 결과 등을 포함해 1,367개 주소를 등록했습니다.
+
+### 학교별 안내 사용법
+
+- [가야대 김해](https://imisatda.vercel.app/school/0002748#schoolHelp)에서 Microsoft 365를 선택하고 학적을 휴학생으로 바꿔 보세요. 학교 계정 생성과 웹용 도구 이용 안내가 이어집니다.
+- [한국폴리텍 I 대학](https://imisatda.vercel.app/school/0000584?campus=0000585#schoolHelp)에서 문의할 캠퍼스를 바꾸면 대표번호, 공시 원문, 문의 문구가 함께 바뀝니다. 소프트웨어 안내는 각 출처에서 명시한 캠퍼스와 대상을 확인하세요.
+- [정석대학](https://imisatda.vercel.app/school/0000288#schoolHelp)처럼 공개된 자료에서 해당 앱의 계약을 확인하기 어려운 경우, 학교별 문의처를 표시합니다. **문의 문구 복사**는 연락에 쓸 문장만 복사합니다. 앱이 메일이나 문자 메시지를 보내지 않습니다.
+- 2026.12.24 기준 대학알리미 학교명, 본교·분교, 학제와 지역을 대조했습니다. 홈페이지는 접속을 확인한 경로를 우선 제공하며 공시 번호별 대학알리미 링크를 항상 유지합니다. 홈페이지와 학생 계정 안내는 학기 중에도 달라질 수 있습니다.
 
 ### GenRank API
 
@@ -65,11 +73,11 @@
 
 - `node --test tests/core.test.js`로 키 없이 판정, 앱 인식, API 오류, 주간 비교, 공유 문서를 검사합니다. 테스트가 로컬 포트 43459를 사용합니다.
 - 브라우저 검증은 선택 사항입니다. 개발 환경에서 `npm install --no-save --package-lock=false playwright`, `npx playwright install chromium`을 실행하고 로컬 서버를 켠 뒤 별도 터미널에서 `node tests/browser.cjs`를 실행합니다. 모의 API로 화면 너비 320~1280px, 학적 전환, 저장·공유·캘린더, 검색 지연·한도·재시도를 확인합니다. 설치된 Chrome을 쓰려면 환경 변수 `CHROME_BIN`에 실행 파일 경로를 지정하세요.
-- `dist/data.js`는 대학 안내와 이용 조건, `dist/schools.js`는 대학 목록, `dist/catalog.js`는 제품군과 질문, `dist/benefits.js`는 제작사 안내입니다. `dist/guide.js`의 판정·표시 로직을 `render.js`와 `dist/app.js`가 공유합니다. `api/page.js`는 개별 주소의 HTML을 만듭니다.
+- `dist/data.js`와 `dist/licenses.js`는 앱별 조건과 학교 원문, `dist/schools.js`는 대학 목록, `dist/campuses.js`는 공시 번호·대표번호·홈페이지, `dist/catalog.js`는 제품군과 질문, `dist/benefits.js`는 제작사 안내입니다. `dist/guide.js`의 판정·표시 로직을 `render.js`와 `dist/app.js`가 공유합니다. `api/page.js`는 개별 주소의 HTML을 만듭니다.
 - `node build.js --offline`은 내장 주차로 첫 HTML과 사이트맵을 생성합니다. 키가 설정된 환경에서 `node build.js`를 실행하면 API 측정 자료로 갱신합니다. 갱신된 공개 파일을 배포하면 자바스크립트를 사용하지 않는 방문자에게도 해당 주차가 표시됩니다.
 - Vercel에서는 `vercel.json`이 있는 저장소 루트를 배포합니다. `dist/`는 공개 화면, `api/`는 서버 함수입니다. Vercel 프로젝트 설정의 Environment Variables에서 `GENRANK_API_KEY`를 Production에 Sensitive로 등록하고 배포하세요. 공개 화면에는 키 입력란이 없습니다. 로컬 설정 파일과 영상은 배포하지 않습니다.
 - 학교별 계약은 자동 동기화되지 않습니다. 학기마다 공식 링크·공지 날짜·신청 기간·학적·장비 제한을 재확인한 후 데이터와 확인일을 함께 갱신하세요. 공식 안내에 없는 학적은 확인 필요로 남겨 둡니다.
 
 ## 출처와 제작 도구
 
-추천 데이터 출처는 [GenRank.com](https://www.genrank.com/ko-kr/)입니다. 공식 대학 안내의 개별 출처는 dist/data.js와 결과의 학교 근거 링크에 있습니다. 소프트웨어 명칭과 상표는 각 권리자에게 귀속됩니다. ChatGPT와 Codex를 기획, 자료 정리, UI 및 SVG 제작, 코드 작성, 테스트, 시연 자막 구성에 활용했습니다. 시연은 실제 앱 조작 화면을 기반으로 했습니다.
+추천 데이터 출처는 [GenRank.com](https://www.genrank.com/ko-kr/)입니다. 공식 대학 안내의 개별 출처는 dist/data.js, dist/licenses.js와 결과의 학교 근거 링크에 있습니다. 소프트웨어 명칭과 상표는 각 권리자에게 귀속됩니다. ChatGPT와 Codex를 기획, 자료 정리, UI 및 SVG 제작, 코드 작성, 테스트, 시연 자막 구성에 활용했습니다. 시연은 실제 앱 조작 화면을 기반으로 했습니다.

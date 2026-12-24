@@ -292,3 +292,56 @@ textarea{height:auto;padding:12px;resize:vertical}
 }
 
 @media(max-width:540px){.examples:has(#exampleSK:not([hidden])){display:grid;grid-template-columns:1fr 1fr;gap:1px 6px}.examples:has(#exampleSK:not([hidden])) button{text-align:left;min-height:30px;font-size:13px}}
+
+/* Campus contacts and verifiable program routes */
+#contactJump{display:inline-flex;gap:6px;align-items:center}
+#contactJump:before{content:'';width:7px;height:7px;background:var(--green);border-radius:50%}
+#schoolHelp{scroll-margin:18px}
+.schoolHelp{background:#fffefa;border:1px solid #cbd8ca;border-radius:15px;margin:12px 0}
+.schoolHelp summary{display:flex;align-items:center;gap:10px;list-style:none;padding:13px 20px;min-height:53px;font-size:15px;cursor:pointer;line-height:1.45}
+.schoolHelp summary::-webkit-details-marker{display:none}
+.schoolHelp summary:before{content:'';height:15px;width:12px;border:1.6px solid var(--green);border-radius:3px;flex-shrink:0;background:linear-gradient(var(--green),var(--green)) 50% 32%/60% 1px no-repeat,linear-gradient(var(--green),var(--green)) 50% 57%/60% 1px no-repeat}
+.schoolHelp summary:after{content:'';width:8px;height:8px;flex-shrink:0;border:solid var(--green);border-width:0 1.8px 1.8px 0;transform:rotate(45deg);margin:-4px 1px 0 4px}
+.schoolHelp[open] summary:after{transform:rotate(225deg);margin-top:5px}
+.contactSummary{margin-left:auto;color:var(--teal);font-size:14px;font-weight:700;white-space:nowrap}
+.contactBody{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-items:start;border-top:1px dashed #ccdbcb;margin:0 20px;padding:17px 0}
+.contactBody section{min-width:0}
+.addressBlock,.askSchool,.schoolHelp .notYet{font-size:14px;color:#415950;line-height:1.65}
+.campusChoose{display:flex;align-items:center;gap:10px;font-weight:700}
+.campusChoose select{border:1px solid #b3c9bd;background:white;border-radius:8px;padding:6px 8px;flex:1;max-width:305px;color:var(--green);min-height:40px}
+.contactNumber,.addressLinks,.hasRules>div{display:flex;flex-wrap:wrap;align-items:center;gap:5px 14px}
+.contactNumber{margin:3px 0;color:var(--ink);font-weight:700}
+.contactNumber a{font-size:23px;letter-spacing:0;text-decoration-thickness:1px;text-underline-offset:4px;font-variant-numeric:tabular-nums}
+.addressLinks{margin:8px 0 10px}
+.addressLinks a,.campusNotice a{font-weight:700;padding:3px 0}
+.campusNotice{border-top:1px solid var(--line);padding-top:8px}
+.campusNotice small{display:block;margin-top:2px}
+.askSchool{padding:15px 18px;border-radius:12px;background:#f1f5ed}
+.askSchool h3{color:var(--ink);font-size:16px}
+.askSchool p{margin:6px 0 12px;user-select:text}
+.askSchool .sub{background:white;font-size:14px;padding:7px 14px;min-height:40px}
+#askState{margin-left:8px;font-size:13px;color:var(--green)}
+.hasRules,.schoolHelp .notYet{border-top:1px dashed var(--line);margin:0 20px;padding:14px 0;font-size:14px}
+.hasRules>div{margin-top:8px;gap:7px}
+.hasRules a{padding:8px 12px;background:white;border:1px solid #c3d6c9;border-radius:8px;text-decoration:none;font-weight:700}
+.hasRules span{margin-left:4px;color:var(--muted);font-weight:500;font-size:13px}
+.hasRules a:hover{background:#edf6ec}
+#schoolList b.contactOnly{color:#61716a;font-weight:500}
+#schoolList b.hasApps{padding:3px 7px;background:#e5f2e9;border-radius:5px}
+.tail details.schoolRegion{margin:4px 0 4px 14px}
+.schoolRegion summary{font-size:14px;min-height:31px}
+.schoolRegion>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:5px 14px;margin-bottom:15px}
+@media(max-width:760px){
+ .contactBody{grid-template-columns:minmax(0,1fr);gap:13px;padding:13px 0;margin:0 14px}
+ .schoolHelp summary{padding:13px 14px;gap:7px;font-size:14px}
+ .contactSummary{font-size:12px}
+ .askSchool{padding:12px 14px}
+ .addressLinks{gap:4px 12px}
+ .hasRules,.schoolHelp .notYet{margin:0 14px}
+ .hasRules a{padding:8px}
+ #schoolList button{padding:12px 4px}
+ .helper{flex-wrap:wrap;gap:4px 11px}
+ .helper #contactJump{margin-left:auto}
+ .helper #how{margin-left:0}
+}
+@media(max-width:370px){.schoolHelp summary:before{display:none}.campusChoose{flex-wrap:wrap}.campusChoose select{flex-basis:100%}.schoolHelp summary{font-size:13px}}

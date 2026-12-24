@@ -56,6 +56,21 @@ const fs=require('node:fs'),a=require('node:assert/strict');
   await p.fill('#query','노션');search='ok';await click('#go');await p.getByText(/일치하는 소프트웨어/).first().waitFor();
   await p.setViewportSize({width:375,height:844});await click('#changeSchool');await p.fill('#schoolQ','가야대');await click('#schoolList button');a.match(await txt('#proof'),/제작사/);await click('.decision [data-detail]');a.match(await txt('#panel'),/워크스페이스/);await click('#close');
  }
+ await navigate('/school/0002748');
+ await p.waitForFunction(()=>document.querySelectorAll('#school option').length===403);
+ a.match(await txt('#schoolHelp'),/055-330-1000/);
+ await click('#schoolHelp [data-pick="ms"]');await p.selectOption('#status','leave');
+ a.match(await txt('#proof'),/휴학생은 학교 포털/);
+ await click('#contactJump');await click('#copyQuestion');
+ a.match(await p.evaluate(()=>navigator.clipboard.readText()),/휴학생.*Microsoft 365/);
+ await click('#changeSchool');a.equal(await p.locator('#schoolList button').count(),403);
+ await click('#specified');a.ok((await p.locator('#schoolList button').count())>=155);await click('#specified');
+ await p.fill('#schoolQ','서울강서캠퍼스');await click('#schoolList button');await click('#contactJump');
+ a.match(await txt('#contacts'),/02-2186-5800/);
+ await p.selectOption('#contactCampus','3');a.match(await txt('#contacts'),/064-754-7100/);
+ await click('#copyQuestion');a.match(await p.evaluate(()=>navigator.clipboard.readText()),/제주캠퍼스/);
+ await navigate('/school/0000288');a.match(await txt('#contacts'),/02-2660-5390/);
+ a.equal(await p.locator('.addressLinks .localLink').count(),0);
  a.deepEqual(errors,[]);console.log('PASS',site,live, pasted);
 }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

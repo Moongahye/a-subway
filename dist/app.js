@@ -165,17 +165,52 @@ function analyzeSelection(){
  if(q&&!id)return null;
  return guide.analyze(data,prefs.school,prefs.status,task,id);
 }
+let contactIndex=guide.contactPosition(prefs.school,location.search),contactKey='',lastContactSchool=prefs.school,contactVersion='',contactProduct='';
+function renderContact(forceOpen=false,withDecision=false){
+ const s=prefs.school,term=activeQuery(),pick=analysis?.pick||'';
+ const id=(term||withDecision||db.offers[s][pick])?pick:'';
+ const root=$('#schoolHelp'),previous=$('#contacts');
+ if(s!==lastContactSchool){contactIndex=0;lastContactSchool=s}
+ const signature=JSON.stringify([s,prefs.status,id,term,contactIndex]);
+ if(previous&&contactVersion===signature){if(forceOpen)previous.open=true;return}
+ const page=location.pathname.startsWith('/school/')&&route.s===s&&!term;
+ const key=s+'|'+id;
+ const open=forceOpen||(previous&&contactKey===key?previous.open:page||!db.offers[s][id]);
+ contactKey=key;contactVersion=signature;contactProduct=id;
+ root.innerHTML=guide.help(s,prefs.status,id,contactIndex,open,term);
+ if(page&&root.previousElementSibling!==$('#notice'))$('#proof').before(root);
+ if(!page&&root.previousElementSibling!==$('#proof'))$('#proof').after(root);
+}
+function revealContact(showProduct=false){
+ renderContact(true,showProduct===true);
+ $('#schoolHelp').scrollIntoView({block:'start'});
+ $('#contacts summary').focus({preventScroll:true});
+}
+$('#contactJump').onclick=revealContact;
+$('#schoolHelp').addEventListener('change',event=>{
+ if(event.target.id!=='contactCampus')return;
+ contactIndex=Number(event.target.value);
+ renderContact(true,!!contactProduct);
+ if(available&&location.pathname.startsWith('/school/')&&route.s===prefs.school){const url=new URL(location.href);if(contactIndex)url.searchParams.set('campus',db.contacts[prefs.school][contactIndex][0]);else url.searchParams.delete('campus');history.replaceState(null,'',url)}
+ $('#contactCampus').focus({preventScroll:true});
+});
+$('#schoolHelp').addEventListener('click',async event=>{
+ if(event.target.id!=='copyQuestion')return;
+ const message=$('#askText').textContent;
+ try{await navigator.clipboard.writeText(message);if($('#askText').textContent===message)$('#askState').textContent='복사했어요.'}
+ catch{const selection=getSelection();selection.selectAllChildren($('#askText'));$('#askState').textContent='선택된 문구를 복사해 주세요.'}
+});
 function displayProof(){
  analysis=analyzeSelection();
  const a=analysis;
  $('#proof').innerHTML=a?guide.proof(a,data,!!activeQuery()):'';
- if(a?.pick&&!school()[2])$('#proof').insertAdjacentHTML('afterbegin','<div class="warning">이 대학은 계약을 확인하기 전이에요. 제작사 조건과 학교 공지 검색을 이용해 보세요.</div>');
+ renderContact();
  $('#task').value=a?.task??task;
- $('#totals').textContent=(changed||route.s?'학교 403곳 · 공식 안내 34곳':'예시 학교 · 내 학교를 선택하세요');
+ $('#totals').textContent=(changed||route.s?(Object.keys(db.offers[prefs.school]).length?'앱별 안내 '+Object.keys(db.offers[prefs.school]).length+'건':'앱별 계약 확인 필요'):'예시 학교 · 내 학교를 선택하세요');
  $('#exampleSK').hidden=prefs.school==='sk'&&prefs.status==='now'&&!activeQuery()&&task===2;
  pinLabels();showNotice();showTrend();
  // On an opened permalink keep the address consistent after a visitor changes the result.
- if(available&&location.pathname!=='/'){
+ if(available&&location.pathname!=='/'&&!(location.pathname.startsWith('/school/')&&route.s===prefs.school&&!activeQuery())){
   const next=a?.pick?guide.pathFor(prefs.school,prefs.status,a.pick,a.task):'/';
   if(next!==location.pathname+location.search&&routeReady)history.replaceState(null,'',next);
  }
@@ -222,9 +257,9 @@ function detail(id){
  const r=record(id), ev=evidence(id),extra=benefits[id];
  panel(r.name,`<p class="intro">${school()[1]} · ${$('#status').selectedOptions[0].textContent}</p>
  <div class="soft"><span class="badge ${r.status}">${states[r.status]}</span><h3>${r.title}</h3><p>${r.detail}</p></div>
- ${db.offers[prefs.school][id]?link(r.url,'학교 공식 안내 열기','btn main wide'):link(db.schoolSearch(school()[1],r.name),'이 앱의 학교 공지 검색 ↗','btn sub wide')}
+ ${db.offers[prefs.school][id]?link(r.url,'학교 공식 안내 열기','btn main wide'):'<button data-inquire="'+id+'" class="btn sub wide">학교 안내와 문의 문구 보기</button>'}
  ${prefs.school==='ys'&&id==='ms'&&prefs.status==='now'?link('https://o365.yonsei.ac.kr/','학교 계정 만들기','btn sub wide'):''}
- <p class="small">${db.offers[prefs.school][id]?'안내 확인 2026.12.22~24 · 학교에서 최종 확인하세요.':'학교 계약은 미확인 상태입니다. 검색하면 학교와 앱 이름이 Google에 전달됩니다.'}</p>
+ <p class="small">${db.offers[prefs.school][id]?'안내 확인 2026.12.22~24 · 학교에서 최종 확인하세요.':'이 제품의 학교 계약은 확인되지 않았어요. 문의 문구는 복사만 하며 자동으로 발송되지 않아요.'}</p>
  ${extra?'<div class="vendorbox"><span class="badge vendor">'+extra[0]+'</span><h3>'+extra[1]+'</h3><p>'+extra[2]+'</p>'+link(extra[3],'제작사 공식 페이지 ↗','btn main wide')+'</div>':''}
  <h3>AI가 언급한 제품군</h3>
  ${ev.map(row=>'<div class="item">'+link(slug(row.topic),db.questions[row.topic][2])+'<p>'+row.sources.length+' / '+row.rows.length+'곳 · '+row.sources.map(esc).join(', ')+'</p></div>').join('')||'<p>현재 분석한 질문에서 직접 연결된 추천이 없어요.</p>'}
@@ -282,7 +317,7 @@ function mine(){
  }).join('')+(rows.length?'':'<div class="empty">저장한 앱이 없어요. 결과에서 저장을 누르거나 수업 공지를 붙여넣으세요.</div>')+'<button class="sub wide" data-scan>강의계획서에서 찾기</button>');
 }
 function explain(){
- panel('결과를 보는 방법',`<p>2026.12.22~24에 확인한 34개 대학의 안내를 기준으로 표시합니다. 대학알리미의 403개 학교를 모두 검색할 수 있으며, 나머지 대학의 지원 여부는 확인이 필요합니다. 앱 이름은 제품군으로 묶고 학적과 사용 범위를 확인합니다.</p>
+ panel('결과를 보는 방법',`<p>대학알리미의 ${db.schools.length}개 대학과 캠퍼스별 공시 ${db.countCampuses}건에서 대표번호를 확인했어요. 이 중 ${db.schoolsWithRules}개 대학에 앱별 이용 안내 ${db.countRules}건이 있어요. 안내 확인일은 2026.12.22~24이며, 학교의 공식 안내가 없는 앱은 ‘확인 필요’로 남겨 두었어요. 앱 이름은 제품군으로 묶고 학적과 사용 범위를 확인합니다.</p>
  <div class="soft"><strong>학교 지원</strong><p>선택한 학적에 대해 교외 이용 또는 개인 설치가 안내된 항목입니다. 비상업용 등 세부 조건이 있을 수 있어요.</p><strong>조건부 지원 · 교내 한정</strong><p>수량, 승인, 장소, 장비 제한이 있어요. 지원이 불분명한 항목은 ‘확인 필요’로 표시해요.</p></div>
  <h3>왜 이 앱이 먼저 나오나요?</h3><p>과제별 AI 답변에 나온 제품군 중 학교 지원이 확인된 항목을 먼저 봐요. 여러 개면 언급이 적어 지나치기 쉬운 앱을 먼저 보여 줘요. 지원이 없으면 조건부 지원, 교내 한정, 제작사 혜택 순으로 확인해요. 학교 지원은 공식 공지 기준입니다.</p><p>주간 변화는 두 주 모두 측정된 같은 AI의 개별 앱 언급 기록을 비교해요. 위쪽 제품군 집계와 범위가 달라요. 강의계획서 원문은 이 기기에서만 처리해요.</p>
  <h3>GenRank.com에서 확인한 질문</h3>
@@ -350,31 +385,39 @@ const nicknames={서울대학교:'snu',한국과학기술원:'카이스트 kaist
 const schoolsAZ=[...db.schools].sort((a,b)=>a[1].localeCompare(b[1],'ko'));
 function schoolDialog(){
  const areas=[...new Set(schoolsAZ.map(x=>x[4]))].sort();
- panel('우리 학교 찾기','<p class="small">학교명이나 줄임말로 검색하세요. 학교 안내를 확인한 곳은 따로 표시했어요.</p><div class="lookup"><input id="schoolQ" type="search" aria-label="학교 검색" placeholder="예: 연세대, 카이스트" autocomplete="off"><select id="area" aria-label="지역"><option value="">전국</option>'+areas.map(a=>'<option>'+a+'</option>').join('')+'</select></div><div class="between picks"><span id="count" role="status"></span><button id="specified" aria-pressed="false">학교 안내 있는 곳만</button></div><div id="schoolList"></div>');
+ panel('우리 학교 찾기','<p class="small">전국 403개 학교의 공식 문의처를 찾을 수 있어요. 앱별 안내 수는 학교 공지에서 확인한 제품군 수예요.</p><div class="lookup"><input id="schoolQ" type="search" aria-label="학교 검색" placeholder="예: 연세대, 카이스트" autocomplete="off"><select id="area" aria-label="지역"><option value="">전국</option>'+areas.map(a=>'<option>'+a+'</option>').join('')+'</select></div><div class="between picks"><span id="count" role="status"></span><button id="specified" aria-pressed="false">앱별 안내 있는 학교만</button></div><div id="schoolList"></div>');
  const search=$('#schoolQ'),area=$('#area'),list=$('#schoolList'),specified=$('#specified');
  let active=false;
  const compact=t=>normalize(t).replaceAll('대학교','대').replaceAll('여자대','여대').replace(/[()]/g,'');
  function show(){
  const needle=compact(search.value.trim());
- let rows=schoolsAZ.filter(([,name,url,,region,type])=>(!active||url)&&(!area.value||region===area.value)&&(!needle||compact(name+' '+(nicknames[name]||'')+' '+region+' '+type).includes(needle)||normalize(name).includes(normalize(search.value.trim()))));
+ let rows=schoolsAZ.filter(([id,name,url,,region,type])=>(!active||url)&&(!area.value||region===area.value||db.contacts[id].some(c=>c[5]===area.value))&&(!needle||db.contacts[id].some(c=>compact(c[1]).includes(needle)||compact(name+' '+c[1]).includes(needle)||compact(name.replace(/ [IV]+ 대학| 특성화대학/,'')+c[1]).includes(needle))||compact(name+' '+(nicknames[name]||'')+' '+region+' '+type).includes(needle)||normalize(name).includes(normalize(search.value.trim()))));
  rows.sort((a,b)=>Number(compact(b[1])===needle)-Number(compact(a[1])===needle)||Number(!!b[2])-Number(!!a[2]));
  $('#count').textContent=rows.length+'곳';
- list.innerHTML=rows.map(([id,name,url,,region,type])=>'<button data-campus="'+id+'"><span>'+esc(name)+'<small>'+region+' · '+type+'</small></span>'+(url?'<b>학교 안내</b>':'')+'</button>').join('')||'<p>조건에 맞는 학교가 없어요. 지역을 바꾸거나 학교명 일부로 검색해 보세요.</p>';
+ list.innerHTML=rows.map(([id,name,url,,region,type])=>'<button data-campus="'+id+'"><span>'+esc(name)+'<small>'+region+' · '+type+'</small></span>'+'<b class="'+(url?'hasApps':'contactOnly')+'">'+(url?'앱별 안내 '+Object.keys(db.offers[id]).length+'건':'학교 문의처')+'</b></button>').join('')||'<p>조건에 맞는 학교가 없어요. 지역을 바꾸거나 학교명 일부로 검색해 보세요.</p>';
  list.scrollTop=0;
  }
  search.oninput=area.onchange=show;
  search.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)list.querySelector('button')?.click()};
  specified.onclick=()=>{active=!active;specified.setAttribute('aria-pressed',active);show()};
- list.onclick=e=>{const item=e.target.closest('[data-campus]');if(!item)return;$('#school').value=item.dataset.campus;dlg.close();only=false;apply();$('#changeSchool').focus()};
+ list.onclick=e=>{const item=e.target.closest('[data-campus]');if(!item)return;const s=item.dataset.campus;$('#school').value=s;dlg.close();only=false;apply();
+ const locations=db.contacts[s],term=compact(search.value.trim());
+ const found=locations.findIndex(c=>term&&(compact(c[1]).includes(term)||term.includes(compact(c[1]))));
+ const areaMatch=locations.findIndex(c=>area.value&&c[5]===area.value);
+ contactIndex=Math.max(0,found<0?areaMatch:found);
+ renderContact(!activeQuery()||!db.offers[s][analysis?.pick]);
+ $('#changeSchool').focus()};
  show();search.focus();
 }
 $('#changeSchool').onclick=$('#other').onclick=schoolDialog;
 $('#settings').hidden=!local;
 $('#settings').onclick=()=>settings();
 document.addEventListener('click',e=>{
+ if(e.target.closest('[data-contact]')){e.preventDefault();revealContact(true);return}
  const linkPick=e.target.closest('a[data-pick]');
  if(linkPick&&(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey))return;
  const b=linkPick||e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.inquire){dlg.close();focusProof(d.inquire);revealContact();return}
  if(d.swap){$('#status').value=d.swap;apply();goProof();return}
  if(d.pick){e.preventDefault();focusProof(d.pick);return}
  if(d.share){copyText('https://imisatda.vercel.app'+guide.pathFor(prefs.school,prefs.status,d.share,analysis?.task),'학교와 학적이 포함된 결과 링크를 복사했어요.');return}

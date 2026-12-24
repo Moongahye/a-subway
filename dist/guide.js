@@ -83,13 +83,17 @@ const guide=((D,B)=>{
   return {s,st,task,rows,freq,groups,ids,pick,others,mentions:freq.get(pick)||[]};
  }
  const pathFor=(s,st,id,t)=>'/check/'+slug(s)+'/'+st+'/'+slug(id)+(Number.isInteger(t)?'?topic='+t:'');
+ function contactPosition(s,query){
+  const selected=new URLSearchParams(query).get('campus');
+  return Math.max(0,D.contacts[s].findIndex(c=>c[0]===selected));
+ }
  function route(path){
   let p;try{p=decodeURIComponent(path).split('/').slice(1)}catch{return null}
   if(path==='/'||path==='/index.html')return {};
   const [kind,a,b,d]=p;
   if(p.length===4&&kind==='check'&&campus(a)&&Object.hasOwn(labels,b)&&Object.hasOwn(D.products,d))return {s:a,st:b,id:d};
   if(p.length!==2)return null;
-  if(kind==='school'&&campus(a))return {s:a};
+  if(kind==='school'&&(D.slugs.has(a)||campus(a)))return {s:D.slugs.get(a)||a};
   if(kind==='app'&&Object.hasOwn(D.products,a))return {id:a};
   const t=D.questions.findIndex(q=>q[0]===a);
   if(kind==='task'&&t>=0)return {topic:t};
@@ -98,7 +102,7 @@ const guide=((D,B)=>{
  function next(s,st,id){
   const r=D.info(s,id,st),vendor=B[id],have=known(s,id);
   if(!have&&vendor)return {title:vendor[1],detail:vendor[2],label:vendor[0]==='학생 혜택'?'학생 인증 안내 열기':vendor[0]==='무료 도구'?'무료 도구 공식 안내':'제작사 조건 확인',href:vendor[3],vendor:true};
-  if(!have)return {title:'학교 공지를 먼저 확인하세요',detail:'지원이 없다는 뜻은 아니에요. 학교 정보화 부서에 학적과 설치할 기기를 알려 주고 문의하세요.',label:'학교 공지 검색',href:D.schoolSearch(campus(s)[1],r.name),search:true};
+  if(!have)return {title:'학교 공지를 먼저 확인하세요',detail:'아직 학교 지원 여부를 확인하지 못했어요. 공지에서 찾거나 학교 안내에서 문의 문구를 복사하세요.',label:'학교 공지 검색',href:D.schoolSearch(campus(s)[1],r.name),search:true};
   let step={title:r.title,detail:r.detail,href:r.url,label:({yes:'학교 신청 안내 열기',lab:'이용 장소 확인',ask:'신청 조건 확인',no:'제외 기준 확인',unknown:'학교 자격 확인'})[r.status]};
   if(s==='sk'&&st==='now'&&['sas','matlab','spss','adobe'].includes(id)){
    const keyword={sas:'SAS 라이선스 갱신 및 신규 이용 안내',matlab:'MATLAB 라이선스 갱신 및 신규 이용 안내',spss:'SPSS 라이선스 갱신 및 신규 이용 안내',adobe:'ADOBE 소프트웨어 라이선스 갱신 및 이용 안내'}[id];
@@ -129,8 +133,8 @@ const guide=((D,B)=>{
   const mode=r.status,rare=mentions.length>0&&2*mentions.length<rows.length;
   const hook=(!explicit&&mode==='yes'&&rare)?'AI '+rows.length+'곳 중 '+mentions.length+'곳만 언급한 ':(!explicit&&mode==='yes'?'학교에서 지원하는 ':'');
   const badge='<span class="badge '+mode+'">'+states[mode]+'</span>';
-  const hint=!have?'학교 계약 미확인'+(action.vendor?' · 제작사 별도 안내':''):esc(r.title);
-  const cross=action.vendor?url(D.schoolSearch(college,r.name),'학교 공지 검색 ↗'):have?url(r.url,'학교 근거 ↗'):'';
+  const hint=!have?'학교 계약 확인 필요'+(action.vendor?' · 제작사 별도 안내':''):esc(r.title);
+  const cross=have?url(r.url,'학교 근거 ↗'):'<a href="#schoolHelp" data-contact>학교에 물어보기 ↓</a>';
   const app=esc(r.name);
   let extra='';
   if(others.length){
@@ -157,6 +161,32 @@ const guide=((D,B)=>{
    compare+(action.search?'<small>검색할 때 학교와 앱 이름이 Google에 전달돼요.</small>':'')+
    '</div><div class="receipt">'+evidence(a,data)+extra+'</div></article>';
  }
+ function help(s,st,id,selected=0,expanded=false,custom=''){
+  const row=campus(s),college=row[1],offered=Object.keys(D.offers[s]),locations=D.contacts[s];
+  const place=locations[selected]||locations[0];
+  const [code,campusName,phone,home]=place;
+  const target=id?name(id):custom.slice(0,70);
+  const product=target||'수업용 소프트웨어';
+  const campusInfo=locations.length>1?' '+campusName.split(' · ')[0]:'';
+  const officialName=college==='가야대학교(김해)'?'가야대학교':college;
+  const request='안녕하세요. '+officialName+campusInfo+' '+labels[st]+'입니다. '+product+' 이용에 관해 문의드립니다. 제 학적으로 학교 라이선스를 이용할 수 있을까요? 가능하다면 개인 노트북 설치 여부와 신청 경로, 교내에서만 사용할 경우 실습실 위치를 알려주시면 감사하겠습니다.';
+  const direct=url(D.disclosure(code),'대학알리미 공시 ↗');
+  const shortcuts=offered.map(k=>'<a href="'+pathFor(s,st,k)+'" data-pick="'+k+'">'+esc(name(k))+' <span>'+states[D.info(s,k,st).status]+'</span></a>').join('');
+  const selection=locations.length>1?'<label class="campusChoose">문의할 캠퍼스<select id="contactCampus">'+locations.map(([key,title],i)=>'<option value="'+i+'"'+(key===code?' selected':'')+'>'+esc(title)+'</option>').join('')+'</select></label>':'';
+  const official=home?url(home,'학교 홈페이지 ↗','localLink'):'';
+  const line=locations.length>1?'문의처만 변경돼요. 앱 이용 조건은 캠퍼스마다 다를 수 있으니 소속 캠퍼스에 확인하세요.':'대표번호에서 소프트웨어 담당 부서로 연결을 요청하세요.';
+  const uncertain=!id||!known(s,id)||D.info(s,id,st).status==='unknown';
+  return '<details class="schoolHelp" id="contacts"'+(expanded?' open':'')+'><summary><span><b>'+esc(college)+'</b> 안내</span><span class="contactSummary">'+(offered.length?'앱 '+offered.length+'건 · ':'')+'문의처</span></summary>'+
+   (offered.length?'<section class="hasRules"><b>'+labels[st]+' 기준으로 본 학교 안내</b><div>'+shortcuts+'</div></section>':'<p class="notYet">이 학교의 앱별 계약은 아직 확인되지 않았어요. 지원 여부를 학교에 문의하거나 공식 공지를 찾아보세요.</p>')+
+   '<div class="contactBody"><section class="addressBlock">'+
+   (selection||'<div class="areaLabel">'+esc(row[4]+' · '+row[5]+' · '+campusName)+'</div>')+
+   '<div class="contactNumber"><span>학교 대표</span><a href="tel:'+phone.replace(/-/g,'')+'">'+esc(phone)+'</a></div><p>'+line+'</p>'+
+   '<div class="addressLinks">'+official+direct+'<a href="'+D.schoolPath(s)+(selected?'?campus='+code:'')+'#schoolHelp">학교별 페이지</a></div>'+
+   '<div class="campusNotice">'+url(D.schoolSearch(college,target,selected),product+' 공지 검색 ↗')+'<small>학교와 앱 이름으로 Google에서 검색해요.</small></div>'+
+   '</section><section class="askSchool"><h3>'+(uncertain?'학교에 지원 여부 물어보기':'이용 조건 더 물어보기')+'</h3>'+
+   '<p id="askText">'+esc(request)+'</p><button type="button" class="sub" id="copyQuestion">문의 문구 복사</button><span role="status" id="askState"></span></section></div>'+
+   '</details>';
+ }
  function trend(a,data,stats){
   if(!stats||a.task!==stats.topic||stats.weeks[1]!==data.week)return '';
   const sorted=stats.items.filter(x=>a.freq.has(x.id)&&x.before!==x.now).sort((x,y)=>Number(known(a.s,y.id))-Number(known(a.s,x.id))||Math.abs(y.now-y.before)-Math.abs(x.now-x.before));
@@ -164,6 +194,6 @@ const guide=((D,B)=>{
   if(!stats.items.some(x=>a.freq.has(x.id)))return '<div class="shift">두 주 모두 비교할 수 있는 앱이 없어요. '+url(source(a.task),'GenRank.com · '+weeks+' ↗')+'</div>';
   return '<div class="shift"><b>지난주와 달라진 점</b> '+(top?'<button data-pick="'+top.id+'">'+esc(top.name)+' '+top.before+'곳 → '+top.now+'곳</button> · '+states[D.info(a.s,top.id,a.st).status]+' <span>두 주 모두 측정한 AI '+top.total+'곳의 개별 앱 언급</span>':'비교 가능한 앱 중 언급 수가 바뀐 항목이 없어요.')+' '+url(source(a.task),'GenRank.com · '+weeks+' ↗')+'</div>';
  }
- return {esc,url,states,labels,source,campus,match,scan,group,best,analyze,next,proof,trend,buckets,route,pathFor,known,model,altPriority};
+ return {esc,url,states,labels,help,contactPosition,source,campus,match,scan,group,best,analyze,next,proof,trend,buckets,route,pathFor,known,model,altPriority};
 })(typeof module!=='undefined'?require('./data'):db,typeof module!=='undefined'?require('./benefits'):benefits);
 if(typeof module!=='undefined')module.exports=guide;

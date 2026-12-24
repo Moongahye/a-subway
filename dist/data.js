@@ -124,7 +124,33 @@ const db=(()=>{
    if(!official.has(name)){schools.push(row);offers[row[0]]={}}
    row[4]=area;row[5]=kind;schoolByCode.set(row[0],row);
  }
- const schoolSearch=(name,product='')=>'https://www.google.com/search?q='+encodeURIComponent('site:ac.kr "'+name.split('(')[0]+'" '+product+' 소프트웨어 학생 이용');
+ const contacts=typeof module!=='undefined'?require('./campuses'):campuses;
+ const extraSources=typeof module!=='undefined'?require('./licenses'):additionalLicenses;
+ const disclosure=code=>'https://m.academyinfo.go.kr/pubinfo/pubinfo0020/list.do?schlId='+code;
+ const slugs=new Map(),byName=new Map();
+ for(const row of schools){
+   const key=row[0],campusesForSchool=contacts[key];
+   if(!campusesForSchool?.length)throw Error('캠퍼스 자료 누락');
+   byName.set(row[1],key);
+   slugs.set(key.startsWith('u_')?campusesForSchool[0][0]:key,key);
+ }
+ for(const [s,id,status,title,detail,url,leave] of extraSources){
+   const row=schoolByCode.get(s);
+   if(!row||!Object.hasOwn(products,id)||offers[s][id])throw Error('학교별 제품 자료 불일치');
+   offers[s][id]=[status,title,detail,url,leave];
+   if(!row[2]){row[2]=url;row[3]=detail}
+ }
+ const schoolPath=s=>'/school/'+(s.startsWith('u_')?contacts[s][0][0]:s);
+ const schoolsWithRules=schools.filter(s=>s[2]).length;
+ const countRules=Object.values(offers).reduce((total,items)=>total+Object.keys(items).length,0);
+ const countCampuses=Object.values(contacts).reduce((total,items)=>total+items.length,0);
+ function schoolSearch(name,product='',campusIndex=0){
+   const host=contacts[byName.get(name)]?.[campusIndex]?.[4];
+   const keywords={'Microsoft 365':'("Office 365" OR "Microsoft 365" OR "오피스365")','Adobe Creative Cloud':'Adobe 포토샵',한글:'한컴오피스'};
+   const term=Object.hasOwn(keywords,product)?keywords[product]:product;
+   const site=host?'site:'+host:'"'+name+'"';
+   return 'https://www.google.com/search?q='+encodeURIComponent(site+' '+(term||'공용 소프트웨어')+' 학생');
+ }
  function info(s,id,st){
    const row=offers[s][id],school=schoolByCode.get(s);
    const [status,title,detail,url,leave]=row||['unknown','학교 자료에서 확인 필요','현재 정리한 학교 자료에 이 제품의 지원 조건이 없어요. 미지원으로 단정하지 말고 정보화 부서에 확인하세요.'];
@@ -135,6 +161,6 @@ const db=(()=>{
    if(st==='grad')return {...common,status:'unknown',title:'졸업 후 계정 이용 여부 확인',detail:'재학생용 혜택을 그대로 적용할 수 없어요. 학교에 이용 종료일을 확인하고 개인 자료를 백업하세요.'};
    return common;
  }
- return {schools,offers,products,questions,info,schoolSearch}
+ return {schools,offers,products,questions,info,schoolSearch,contacts,disclosure,slugs,schoolPath,schoolsWithRules,countRules,countCampuses}
 })();
 if(typeof module!=='undefined')module.exports=db;
