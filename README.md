@@ -8,17 +8,20 @@
 
 ![이미샀다 PC와 모바일 화면. 성균관대 재학생의 SAS 지원 근거와 킹고 포털로 연결되는 버튼](docs/screens.webp)
 
-## 1분 체험
+## 바로 체험하기
 
-1. **[성균관대 재학생의 데이터 분석 과제](https://imisatda.vercel.app/task/data-analytics-software-tools-ko)** 에서 학교가 지원하는 앱과 각 AI가 언급한 앱을 비교합니다. 처음에는 예시 학교가 선택됩니다. 다른 학교가 저장돼 있다면 학교와 학적을 바꿔 보세요.
+1. **[성균관대 재학생의 데이터 분석 과제](https://imisatda.vercel.app/task/data-analytics-software-tools-ko)** 에서 학교가 지원하는 앱과 각 AI가 언급한 앱을 비교합니다. [ChatGPT 답변과 비교](https://imisatda.vercel.app/check/sk/now/sas?topic=2&ai=gpt)를 열고 네이버 AI 브리핑으로 바꿔 보세요. 다른 학교가 저장돼 있다면 학교와 학적을 바꿔 보세요.
 2. **[SAS](https://imisatda.vercel.app/check/sk/now/sas?topic=2)** 의 공지 제목을 복사하고 **킹고 포털 열기**를 누릅니다. **학교 근거**에서 공개된 조건을 먼저 볼 수 있습니다. 학교 포털에서 신청하려면 해당 학교 계정이 필요합니다.
-3. **수업 공지 분석**을 누릅니다. 예시 공지에 나온 준비물 5개를 한 번에 판정합니다. 필요한 앱만 골라 저장하고 **1주 뒤 확인 일정 받기**로 내려받은 파일을 캘린더에 추가할 수 있습니다.
+3. **수업 공지 분석**을 누릅니다. 예시 공지에 나온 준비물 5개를 한 번에 판정합니다. **준비표 링크 복사**로 고른 앱만 담아 [준비표](https://imisatda.vercel.app/#kit=docs,ms,figma)를 공유할 수 있습니다. 받은 사람은 자신의 학교와 학적을 고릅니다. 원문, 보낸 사람의 학교와 학적은 이 링크에 들어가지 않습니다. 필요한 앱만 저장하고 **1주 뒤 확인 일정 받기**로 내려받은 파일을 캘린더에 추가할 수 있습니다.
 4. **[성신여대 한컴독스](https://imisatda.vercel.app/check/ss/now/docs)** 에서 학적을 휴학생으로 바꿔 보세요. [대상 제외 결과](https://imisatda.vercel.app/check/ss/leave/docs)와 같은 질문에 등장한 다른 선택지를 확인할 수 있습니다. **링크 복사**로 같은 학교·학적·앱을 공유합니다.
 5. 앱 이름에 **포토샵**을 입력합니다. 최근 4주간의 AI 언급 기록과 조회 시각을 확인하고 학교별 이용 장소를 비교해 보세요.
+6. [학교 안내](https://imisatda.vercel.app/school/0000584?campus=0000585#schoolHelp)에서 캠퍼스별 대표번호와 대학알리미 공시를 확인합니다. 앱별 공지가 부족하면 문의 문구를 복사해 담당 부서에 확인할 수 있습니다.
 
 ## 첫 결과를 고르는 기준
 
 2026년 12월 20일 시작 주 [데이터 분석 질문](https://www.genrank.com/ko-kr/q/data-analytics-software-tools-ko)의 AI 답변 6개를 22개 제품군으로 묶었습니다. 성균관대 재학생에게는 학교 지원 2개, 조건부 지원 1개, 확인 필요 19개로 나뉩니다. 이 중 [SAS](https://imisatda.vercel.app/check/sk/now/sas?topic=2)와 [IBM SPSS](https://imisatda.vercel.app/check/sk/now/spss?topic=2)를 언급한 AI는 각각 1곳입니다. [성균관대 안내](https://www.skku.ac.kr/skku/campus/IT_service/it_service04.do)를 대조하면 SAS는 학내외 수업·연구용으로 쓸 수 있고 SPSS는 지정 수업 수강과 승인을 확인해야 합니다.
+
+같은 질문에서 학교 이용 안내가 있는 3개 제품군을 기준으로 [ChatGPT](https://imisatda.vercel.app/check/sk/now/sas?topic=2&ai=gpt)는 Microsoft 365 한 개, [Claude](https://imisatda.vercel.app/check/sk/now/sas?topic=2&ai=claude)는 0개, [네이버 AI 브리핑](https://imisatda.vercel.app/check/sk/now/sas?topic=2&ai=briefing)은 3개를 언급했습니다. 각 AI를 누르면 해당 답변에서 빠진 제품을 찾아 이용 조건으로 바로 이동할 수 있습니다. 이 비교는 해당 주차와 질문에서 GenRank.com이 수집한 정상 답변별 상위 10개 추천에 한정합니다.
 
 - 과제만 고르면 그 질문의 답변에 실제 등장한 제품군을 모읍니다. 학교가 지원하는 제품 중 언급한 AI가 가장 적은 제품을 먼저 보여 줍니다. 덜 알려진 선택지를 발견하기 위해서입니다. 학교 지원이 없으면 조건부 지원, 교내 한정, 그 밖의 선택지 순서로 탐색합니다.
 - 앱을 지정하면 그 앱이 우선입니다. 학교 자격은 대학의 안내에서, 학생 할인과 인증 방법은 제작사에서 확인합니다. **확인 필요**는 학교의 근거가 더 필요하다는 의미입니다. 같은 질문에 나온 앱도 기능과 제출 파일 형식이 다를 수 있습니다.
@@ -71,7 +74,7 @@
 
 ## 개발과 운영
 
-- `node --test tests/core.test.js`로 키 없이 판정, 앱 인식, API 오류, 주간 비교, 공유 문서를 검사합니다. 테스트가 로컬 포트 43459를 사용합니다.
+- `node --test tests/core.test.js`로 키 없이 판정, 앱 인식, API 오류, 주간 비교, AI별 추천 차이, 준비표 링크와 공유 문서를 검사합니다. 테스트가 로컬 포트 43459를 사용합니다.
 - 브라우저 검증은 선택 사항입니다. 개발 환경에서 `npm install --no-save --package-lock=false playwright`, `npx playwright install chromium`을 실행하고 로컬 서버를 켠 뒤 별도 터미널에서 `node tests/browser.cjs`를 실행합니다. 모의 API로 화면 너비 320~1280px, 학적 전환, 저장·공유·캘린더, 검색 지연·한도·재시도를 확인합니다. 설치된 Chrome을 쓰려면 환경 변수 `CHROME_BIN`에 실행 파일 경로를 지정하세요.
 - `dist/data.js`와 `dist/licenses.js`는 앱별 조건과 학교 원문, `dist/schools.js`는 대학 목록, `dist/campuses.js`는 공시 번호·대표번호·홈페이지, `dist/catalog.js`는 제품군과 질문, `dist/benefits.js`는 제작사 안내입니다. `dist/guide.js`의 판정·표시 로직을 `render.js`와 `dist/app.js`가 공유합니다. `api/page.js`는 개별 주소의 HTML을 만듭니다.
 - `node build.js --offline`은 내장 주차로 첫 HTML과 사이트맵을 생성합니다. 키가 설정된 환경에서 `node build.js`를 실행하면 API 측정 자료로 갱신합니다. 갱신된 공개 파일을 배포하면 자바스크립트를 사용하지 않는 방문자에게도 해당 주차가 표시됩니다.

@@ -183,3 +183,34 @@ test('개별 학교·캠퍼스의 HTML은 접속 즉시 도움말과 신청 근�
  a.match(render(d,'/school/0000584','?campus=0002912'),/064-754-7100/);
  a.match(render(d,'/school/0000288'),/학.*대표번호/);
 });
+
+test('같은 질문·같은 주의 후보에서만 AI별 누락을 비교하며 조건부를 구분한다',()=>{
+ const g=require('../dist/guide'),data={week,results:[{topic:2,rows:[
+  {name:'GPT-6 Luna',items:['ms','ms']},
+  {name:'Claude Haiku 5.5',items:['tableau']},
+  {name:'Naver AI Briefing',items:['sas','spss','ms']}
+ ]},{topic:0,rows:[{name:'GPT-6 Luna',items:['sas']}]}]};
+ const entry=g.analyze(data,'sk','now',2),view=g.compare(entry,'gpt');
+ a.deepEqual(view.covered,['ms']);a.deepEqual(view.missing,['sas','spss']);
+ a.equal(g.compare(entry,'claude').missing.length,3);
+ a.equal(g.compare(entry,'briefing').missing.length,0);
+ a.equal(g.compare(entry,'gemini').unavailable,true);
+ a.equal(g.compare({...entry,rows:entry.rows.slice(0,1)},'gpt'),null);
+ const text=g.evidence(entry,data,'gpt');
+ a.match(text,/ChatGPT 추천에 없던 2개/);a.match(text,/조건부 지원/);
+ const unknown=g.compare(g.analyze(data,'u_정석대학','now',2),'gpt');
+ a.equal(unknown.school,false);
+ a.ok(!unknown.pool.includes('sas'));
+ const empty=g.analyze({results:[{topic:2,rows:[{name:'GPT-6',items:[]},{name:'Gemini',items:['ms']}]}]},'sk','now',2);
+ a.equal(g.compare(empty,'gpt'),null);
+});
+test('준비표는 체크한 제품군만 전달하고 미등록 코드·잘린 링크를 차단한다',()=>{
+ const g=require('../dist/guide');
+ const url=g.kitLink(['ms','sas','ms','개인 이름','__proto__','한컴타자']);
+ const parsed=new URL(url);
+ a.equal(parsed.pathname,'/');a.equal(parsed.search,'');
+ a.deepEqual(g.kitIds(parsed.hash),['ms','sas','한컴타자']);
+ a.deepEqual(g.kitIds(new URL(g.kitLink(Object.keys(db.products))).hash),Object.keys(db.products));
+ for(const value of ['#kit=%','##kit=ms','#kit=ms,foo_fake','#kit=__proto__','#kit=constructor','#kit=','<script>'])a.deepEqual(g.kitIds(value),[]);
+ a.equal(g.kitLink([]),'');
+});

@@ -28,6 +28,12 @@ const fs=require('node:fs'),a=require('node:assert/strict');
  await navigate();
  if(!live&&data.week==='2026-12-20'){
   a.match(await txt('#proof'),/SAS/);a.equal(await p.locator('.matrix .hit').count(),1);
+  await p.waitForSelector('#school option',{state:'attached'});
+  a.match(await txt('.gapPanel'),/ChatGPT 추천에 없던 2개/);
+  await click('[data-ai-pick="claude"]');a.match(await txt('.gapPanel'),/Claude 추천에 없던 3개/);
+  await click('[data-ai-pick="briefing"]');a.match(await txt('.gapPanel'),/모두 나왔어요/);
+  await click('[data-ai-pick="gpt"]');a.match(await txt('.gapPanel'),/조건부 지원/);
+  await click('[data-share]');a.match(await p.evaluate(()=>navigator.clipboard.readText()),/ai=gpt/);
  }else a.ok((await txt('#proof')).length>30);
  for(const width of [320,360,390,540,700,820,1024,1280]){
   await p.setViewportSize({width,height:width<500?844:910});
@@ -36,7 +42,10 @@ const fs=require('node:fs'),a=require('node:assert/strict');
  }
  await click('[data-scan]');a.match(await txt('#panel'),/5개 제품군/);
  await p.fill('#syllText','PRIVATE_SAMPLE 통계 분석을 위해 SAS와 Excel을 설치해야 합니다.');await click('#parsePaper');
- a.equal(await p.locator('.paperRow').count(),2);await click('#savePaper');
+ a.equal(await p.locator('.paperRow').count(),2);
+ await click('#sharePaper');const kit=await p.evaluate(()=>navigator.clipboard.readText());
+ a.equal(kit,'https://imisatda.vercel.app/#kit=sas,ms');
+ await click('#savePaper');
  a.match(await txt('#panel'),/저장함 · 2/);a.ok(!(await p.evaluate(()=>JSON.stringify(localStorage))).includes('PRIVATE_SAMPLE'));
  const up=p.waitForEvent('download');await click('[data-remind]');let dl=await up;a.ok((await fs.promises.readFile(await dl.path(),'utf8')).includes('BEGIN:VEVENT'));await dl.delete();
  await click('#close');await click('[data-case=ss]');a.match(await txt('#proof'),/조건부 지원/);await p.selectOption('#status','leave');a.match(await txt('#proof'),/대상 제외/);
@@ -71,6 +80,17 @@ const fs=require('node:fs'),a=require('node:assert/strict');
  await click('#copyQuestion');a.match(await p.evaluate(()=>navigator.clipboard.readText()),/제주캠퍼스/);
  await navigate('/school/0000288');a.match(await txt('#contacts'),/02-2660-5390/);
  a.equal(await p.locator('.addressLinks .localLink').count(),0);
+ await p.setViewportSize({width:360,height:844});
+ await navigate('/#kit=docs,ms,figma');await p.waitForSelector('#kitSchool');
+ await p.selectOption('#kitSchool','ss');await p.selectOption('#kitStatus','now');
+ a.match(await txt('#sharedList'),/조건부 지원/);
+ await p.locator('#sharedList input[value=figma]').uncheck();
+ await p.selectOption('#kitStatus','leave');a.match(await txt('#sharedList'),/대상 제외/);
+ a.ok(!(await p.locator('#sharedList input[value=figma]').isChecked()));
+ await click('#sharePaper');a.equal(await p.evaluate(()=>navigator.clipboard.readText()),'https://imisatda.vercel.app/#kit=docs,ms');
+ a.ok(await p.evaluate(()=>document.querySelector('#dlg').scrollWidth<=document.querySelector('#dlg').clientWidth+1));
+ await click('#savePaper');a.match(await txt('#panel'),/저장함/);await click('#close');
+ a.equal(await p.locator('#school').inputValue(),'ss');a.equal(await p.locator('#status').inputValue(),'leave');
  a.deepEqual(errors,[]);console.log('PASS',site,live, pasted);
 }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

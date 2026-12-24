@@ -345,3 +345,41 @@ textarea{height:auto;padding:12px;resize:vertical}
  .helper #how{margin-left:0}
 }
 @media(max-width:370px){.schoolHelp summary:before{display:none}.campusChoose{flex-wrap:wrap}.campusChoose select{flex-basis:100%}.schoolHelp summary{font-size:13px}}
+
+/* Which options were absent from the selected answer? */
+.answerLine{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px;margin:10px 0 9px}
+.answerLine small{margin-left:auto;color:#56665f;font-size:12px}
+.matrix{gap:7px}
+.matrix button{min-width:0;min-height:37px;border-radius:7px;background:#f0f1eb;color:#475951;font-size:13px;font-weight:600;line-height:1.35;border:1px solid transparent;padding:7px 3px}
+.matrix button:hover{border-color:#957015}
+.matrix button[aria-pressed=true]{box-shadow:0 0 0 2px #e6b737;color:var(--ink);background:#fff2bc;border-color:var(--ink)}
+.matrix .hit[aria-pressed=true]{background:var(--teal);color:white}
+.gapPanel{margin-top:14px;background:#f3f6ee;border-radius:10px;padding:13px 15px 8px;color:#173f32}
+.gapPanel.quiet{font-size:14px;padding-bottom:13px}
+.gapHead{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 10px;justify-content:space-between}
+.gapHead h4{margin:0;font-size:16px;letter-spacing:-.04em}
+.gapCount{font-size:12px;color:#375646}
+.gapBar{display:flex;gap:4px;margin:9px 0 4px}
+.gapBar i{height:5px;flex:1;border-radius:2px}
+.gapBar .present{background:#08785a}
+.gapBar .absent{background:#efd17a}
+.missingOption{min-height:39px;display:flex;gap:1px 8px;align-items:center;color:var(--ink);text-decoration:none;flex-wrap:wrap;padding:7px 0;font-size:14px}
+.missingOption+.missingOption{border-top:1px dashed #c9d6c8}
+.missingOption strong{margin-left:auto;font-size:13px;color:var(--green)}
+.missingOption small,.vendorHint{font-size:12px;color:#53665a}
+.missingOption:hover b{text-decoration:underline}
+.gapPanel summary{font-size:13px;cursor:pointer;min-height:30px;padding:5px 0;font-weight:bold;color:var(--green)}
+.tally{margin-top:12px;padding-top:10px}
+.receipt .definition,.receipt .citation{margin-top:5px;font-size:12px}
+@media(max-width:900px){.matrix button{min-height:43px}.gapPanel{padding:12px}.missingOption{display:grid;grid-template-columns:minmax(0,1fr) auto}.missingOption small{grid-row:2;grid-column:1}.missingOption strong{grid-column:2;grid-row:1 / 3}.gapCount{display:block}}
+@media(max-width:550px){.matrix button{font-size:12px}.gapHead h4{font-size:15px}.receipt .definition{font-size:12px}.answerLine small{margin-left:0}.answerLine{justify-content:flex-start}.gapPanel{margin-top:12px}}
+
+.kitForm,.kitActions{display:grid;grid-template-columns:minmax(0,1fr) minmax(105px,36%);gap:9px;margin:13px 0}
+.kitForm label{font-size:13px;font-weight:700}
+.kitForm select{display:block;width:100%;height:46px;border:1px solid #b9cbbf;background:#fff;border-radius:9px;font-size:15px;margin-top:4px;padding:0 10px;color:var(--ink)}
+.kitActions{grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:9px}
+.kitActions button{font-size:15px;min-height:47px;padding:9px}
+#kitMessage{color:var(--teal);font-size:14px;font-weight:700;margin-top:5px}
+#kitMessage input{width:100%}
+.paperRow>a{font-size:14px;font-weight:600;display:inline-block;padding:6px 0}
+@media(max-width:420px){.kitActions{grid-template-columns:1fr}.kitForm{grid-template-columns:minmax(0,1fr) 92px}.kitForm select{font-size:14px;padding:0 5px}}

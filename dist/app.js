@@ -41,7 +41,7 @@ const dlg=$('#dlg');
 let prefs={school:'sk',status:'now',book:[]},changed=false,tab=0,only=false,justAI=false,data=edition||{mode:'sample',week:'미확인',results:[]},setup=null,waiting=false,timer;
 try{
  const v=JSON.parse(localStorage.getItem('imisatda1'));
- if(v&&db.schools.some(x=>x[0]===v.school)&&Array.isArray(v.book)&&['now','leave','grad'].includes(v.status)){prefs={school:v.school,status:v.status,book:v.book};changed=true;if(Object.keys(v).length>3)save()}
+ if(v&&db.schools.some(x=>x[0]===v.school)&&Array.isArray(v.book)&&['now','leave','grad'].includes(v.status)){prefs={school:v.school,status:v.status,book:v.book};if(typeof v.ai==='string'&&v.ai.length<=90)prefs.ai=v.ai;changed=true}
 }catch{}
 function save(){
  changed=true;
@@ -112,6 +112,8 @@ function queryLive(now=false){
 
 const route=guide.route(location.pathname)||{};
 const initialParam=new URLSearchParams(location.search).get('topic');
+const sharedAI=new URLSearchParams(location.search).get('ai');
+let compareAI=(sharedAI&&data.results.some(q=>q.rows.some(row=>guide.serviceKey(row.name)===sharedAI))?sharedAI:prefs.ai)||'';
 const explicitTopic=initialParam!==null&&/^\d+$/.test(initialParam)&&db.questions[+initialParam]?+initialParam:null;
 if(route.s)prefs.school=route.s;
 if(route.st)prefs.status=route.st;
@@ -203,7 +205,7 @@ $('#schoolHelp').addEventListener('click',async event=>{
 function displayProof(){
  analysis=analyzeSelection();
  const a=analysis;
- $('#proof').innerHTML=a?guide.proof(a,data,!!activeQuery()):'';
+ $('#proof').innerHTML=a?guide.proof(a,data,!!activeQuery(),compareAI):'';
  renderContact();
  $('#task').value=a?.task??task;
  $('#totals').textContent=(changed||route.s?(Object.keys(db.offers[prefs.school]).length?'앱별 안내 '+Object.keys(db.offers[prefs.school]).length+'건':'앱별 계약 확인 필요'):'예시 학교 · 내 학교를 선택하세요');
@@ -211,7 +213,7 @@ function displayProof(){
  pinLabels();showNotice();showTrend();
  // On an opened permalink keep the address consistent after a visitor changes the result.
  if(available&&location.pathname!=='/'&&!(location.pathname.startsWith('/school/')&&route.s===prefs.school&&!activeQuery())){
-  const next=a?.pick?guide.pathFor(prefs.school,prefs.status,a.pick,a.task):'/';
+  const next=a?.pick?guide.pathFor(prefs.school,prefs.status,a.pick,a.task,compareAI):'/';
   if(next!==location.pathname+location.search&&routeReady)history.replaceState(null,'',next);
  }
 }
@@ -252,7 +254,7 @@ function panel(title,content){
  $('#close').onclick=()=>dlg.close();if(!dlg.open)dlg.showModal();dlg.scrollTop=0;
 }
 dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
-dlg.addEventListener('close',()=>{$('#panel').replaceChildren()});
+dlg.addEventListener('close',()=>{if(dlg.open)return;if(location.hash.startsWith('#kit='))history.replaceState(null,'',location.pathname+location.search);$('#panel').replaceChildren()});
 function detail(id){
  const r=record(id), ev=evidence(id),extra=benefits[id];
  panel(r.name,`<p class="intro">${school()[1]} · ${$('#status').selectedOptions[0].textContent}</p>
@@ -268,6 +270,51 @@ function detail(id){
  <button class="sub wide" data-bm="${id}" id="detailSave">${prefs.book.includes(code(id))?'저장 취소':'이 프로그램 저장'}</button>`);
 }
 
+function renderKit(out,ids,s,st,shared=false,checked=ids){
+ const groups=guide.buckets(s,st,ids),groupTitle=Object.entries(groups).filter(([,v])=>v.length).map(([k,v])=>states[k]+' '+v.length).join(' · ');
+ out.innerHTML='<div class="paperHead"><h3>수업 준비표 · '+ids.length+'개 제품군</h3><p>'+groupTitle+'</p></div>'+
+  '<small>'+(shared?'학교와 학적을 바꿔 같은 준비물의 이용 조건을 비교해 보세요.':'제품명 기준으로 찾은 후보예요. 필요 없는 항목은 체크를 해제하세요.')+'</small>'+
+  ids.map(id=>{
+   const r=db.info(s,id,st),a=guide.analyze(data,s,st,null,id),next=guide.next(s,st,id),alt=a.others[0];
+   const altLink=alt&&r.status!=='yes'?link(guide.pathFor(s,st,alt,a.task),'같은 질문에 나온 앱 · '+db.products[alt][0]+' →'):'';
+   const extraHelp=!guide.known(s,id)?link(guide.pathFor(s,st,id)+'#schoolHelp','학교에 물어보기 ↗'):'';
+   return '<div class="paperRow"><label><input type="checkbox" value="'+esc(id)+'" '+(checked.includes(id)?'checked':'')+'> '+esc(r.name)+'</label> <span class="badge '+r.status+'">'+states[r.status]+'</span>'+
+    '<p>'+esc(next.title)+'</p><div class="paperAct">'+link(next.href,next.label+' ↗')+extraHelp+
+    (a.rows.length?link(slug(a.task),'GenRank.com '+a.mentions.length+'/'+a.rows.length+'곳 · '+data.week+' 주 ↗'):'')+'</div>'+altLink+'</div>';
+  }).join('')+'<p class="small">제작사 혜택과 학교 지원은 별개예요. 과제 파일 호환성도 확인하세요.</p>'+
+  '<div class="kitActions"><button class="main" id="savePaper">'+(shared?'우리 학교로 저장':'선택한 준비물 저장')+'</button><button class="sub" id="sharePaper">준비표 링크 복사</button></div>'+
+  '<p class="small">링크에는 체크한 앱만 담겨요. 친구는 자기 학교와 학적으로 확인할 수 있어요.'+(shared?' 저장하면 이 기기에 선택한 학교와 학적이 적용돼요.':'')+'</p><p id="kitMessage" role="status"></p>';
+ const picked=()=>Array.from(out.querySelectorAll('input:checked'),x=>x.value);
+ const message=out.querySelector('#kitMessage');
+ out.onchange=()=>message.replaceChildren();
+ out.querySelector('#sharePaper').onclick=async()=>{
+  const url=guide.kitLink(picked());
+  if(!url){message.textContent='공유할 앱을 하나 이상 선택하세요.';return}
+  try{await navigator.clipboard.writeText(url);message.textContent='준비표 링크를 복사했어요. 친구에게 붙여넣어 주세요.'}
+  catch{message.innerHTML='링크를 선택해 복사하세요.<input aria-label="준비표 공유 주소" readonly value="'+esc(url)+'">';message.querySelector('input').select()}
+ };
+ out.querySelector('#savePaper').onclick=()=>{
+  const picks=picked().map(id=>s+'|'+id);
+  if(!picks.length){message.textContent='저장할 항목을 선택하세요.';return}
+  prefs.book=[...new Set([...picks,...prefs.book])];
+  if(shared){
+   prefs.school=s;prefs.status=st;$('#school').value=s;$('#status').value=st;
+   if(location.hash.startsWith('#kit='))history.replaceState(null,'',location.pathname+location.search);
+  }
+  save();draw();mine()
+ };
+}
+function sharedKit(){
+ if(!location.hash.startsWith('#kit='))return;
+ const ids=guide.kitIds(location.hash);
+ if(!ids.length){panel('준비표 링크 확인','<p class="intro">앱 목록을 읽지 못했어요. 공유한 친구에게 링크를 다시 요청하세요.</p><button class="sub wide" data-scan>내 공지로 준비표 만들기</button>');return}
+ panel('친구가 보낸 수업 준비표','<p class="intro">'+(changed?'내가 저장한 학교를 먼저 적용했어요.':'예시 학교로 열었어요. 내 학교를 골라 주세요.')+'</p>'+
+  '<div class="kitForm"><label>학교<select id="kitSchool">'+schoolsAZ.map(([key,n])=>'<option value="'+esc(key)+'" '+(key===prefs.school?'selected':'')+'>'+esc(n)+'</option>').join('')+'</select></label>'+
+  '<label>학적<select id="kitStatus">'+Object.entries(guide.labels).map(([key,v])=>'<option value="'+key+'" '+(key===prefs.status?'selected':'')+'>'+v+'</option>').join('')+'</select></label></div><div id="sharedList" aria-live="polite"></div>');
+ const box=$('#sharedList'),sel=$('#kitSchool'),status=$('#kitStatus');
+ const update=()=>renderKit(box,ids,sel.value,status.value,true,box.children.length?Array.from(box.querySelectorAll('input:checked'),el=>el.value):ids);
+ sel.onchange=status.onchange=update;update();
+}
 function paper(){
  panel('강의계획서에서 앱 찾기','<p class="intro">'+esc(school()[1])+' · '+guide.labels[prefs.status]+'</p><p>강의계획서나 과제 공지에서 준비물 부분을 붙여넣으세요. 원문은 이 브라우저에서만 분석하고 저장하지 않아요.</p>'+
  '<label for="syllText">수업 공지</label><textarea id="syllText" rows="4" maxlength="12000" placeholder="예: SAS로 분석하고 엑셀로 표를 정리하세요."></textarea>'+
@@ -279,20 +326,7 @@ function paper(){
   const ids=guide.scan(field.value);
   const out=$('#paperResult');
   if(!ids.length){out.innerHTML='<p class="warning">앱 이름을 찾지 못했어요. 과목명 대신 Excel, SAS, 포토샵처럼 정확한 이름을 입력하세요.</p>';return}
-  const groups=guide.buckets(prefs.school,prefs.status,ids);
-  out.innerHTML='<div class="paperHead"><h3>수업 준비표 · '+ids.length+'개 제품군</h3><p>'+Object.entries(groups).filter(([,v])=>v.length).map(([k,v])=>states[k]+' '+v.length).join(' · ')+'</p></div><small>제품명 기준으로 찾은 후보예요. 필요 없는 항목은 체크를 해제하세요.</small>'+
-   ids.map(id=>{
-    const r=record(id),a=guide.analyze(data,prefs.school,prefs.status,null,id),next=guide.next(prefs.school,prefs.status,id),alt=a.others[0];
-    return '<div class="paperRow"><label><input type="checkbox" value="'+id+'" checked> '+esc(r.name)+'</label> <span class="badge '+r.status+'">'+states[r.status]+'</span>'+
-    '<p>'+esc(next.title)+'</p><div class="paperAct">'+link(next.href,next.label+' ↗')+
-    (a.rows.length?link(slug(a.task),'GenRank.com '+a.mentions.length+'/'+a.rows.length+'곳 · '+data.week+' 주 ↗'):'')+'</div>'+
-    (alt&&r.status!=='yes'?'<button data-detail="'+alt+'">같은 질문에 나온 앱 · '+esc(db.products[alt][0])+' →</button>':'')+'</div>';
-   }).join('')+'<p class="small">제작사 혜택과 학교 지원은 별개예요. 과제 파일 호환성도 확인하세요.</p><button class="main wide" id="savePaper">선택한 준비물 저장</button>';
-  $('#savePaper').onclick=()=>{
-   const picks=[...out.querySelectorAll('input:checked')].map(x=>code(x.value));
-   if(!picks.length){$('#savePaper').textContent='저장할 항목을 선택하세요';return}
-   prefs.book=[...new Set([...picks,...prefs.book])];save();draw();mine()
-  };
+  renderKit(out,ids,prefs.school,prefs.status);
   dlg.scrollTop+=out.getBoundingClientRect().top-dlg.getBoundingClientRect().top-84;
  };
  field.focus();
@@ -319,11 +353,11 @@ function mine(){
 function explain(){
  panel('결과를 보는 방법',`<p>대학알리미의 ${db.schools.length}개 대학과 캠퍼스별 공시 ${db.countCampuses}건에서 대표번호를 확인했어요. 이 중 ${db.schoolsWithRules}개 대학에 앱별 이용 안내 ${db.countRules}건이 있어요. 안내 확인일은 2026.12.22~24이며, 학교의 공식 안내가 없는 앱은 ‘확인 필요’로 남겨 두었어요. 앱 이름은 제품군으로 묶고 학적과 사용 범위를 확인합니다.</p>
  <div class="soft"><strong>학교 지원</strong><p>선택한 학적에 대해 교외 이용 또는 개인 설치가 안내된 항목입니다. 비상업용 등 세부 조건이 있을 수 있어요.</p><strong>조건부 지원 · 교내 한정</strong><p>수량, 승인, 장소, 장비 제한이 있어요. 지원이 불분명한 항목은 ‘확인 필요’로 표시해요.</p></div>
- <h3>왜 이 앱이 먼저 나오나요?</h3><p>과제별 AI 답변에 나온 제품군 중 학교 지원이 확인된 항목을 먼저 봐요. 여러 개면 언급이 적어 지나치기 쉬운 앱을 먼저 보여 줘요. 지원이 없으면 조건부 지원, 교내 한정, 제작사 혜택 순으로 확인해요. 학교 지원은 공식 공지 기준입니다.</p><p>주간 변화는 두 주 모두 측정된 같은 AI의 개별 앱 언급 기록을 비교해요. 위쪽 제품군 집계와 범위가 달라요. 강의계획서 원문은 이 기기에서만 처리해요.</p>
+ <h3>AI 답변은 어떻게 비교하나요?</h3><p>✓는 지금 보고 있는 제품군을 언급한 AI예요. AI 이름을 누르면 같은 질문과 주차에서 다른 AI가 언급한 제품 중 이 답변에 빠진 항목을 찾습니다. 학교 안내가 있는 제품은 학교 지원·조건부·교내 한정으로 나누고, 해당 조건의 제품이 없으면 제작사의 무료 도구와 학생 혜택을 따로 비교해요.</p><h3>왜 이 앱이 먼저 나오나요?</h3><p>과제별 AI 답변에 나온 제품군 중 학교 지원이 확인된 항목을 먼저 봐요. 여러 개면 언급이 적어 지나치기 쉬운 앱을 먼저 보여 줘요. 지원이 없으면 조건부 지원, 교내 한정, 제작사 혜택 순으로 확인해요. 학교 지원은 공식 공지 기준입니다.</p><p>주간 변화는 두 주 모두 측정된 같은 AI의 개별 앱 언급 기록을 비교해요. 위쪽 제품군 집계와 범위가 달라요. 강의계획서 원문은 이 기기에서만 처리해요.</p>
  <h3>GenRank.com에서 확인한 질문</h3>
  ${db.questions.map((r,i)=>'<p>'+link(slug(i),r[2])+'</p>').join('')}
  <p>${esc(data.week)} 시작 주 · ${modeLabel[data.mode]}. 서비스별 답변의 첫 10개 이름 중 등록한 소프트웨어만 비교합니다. Word·Excel은 Microsoft 365, Photoshop·Illustrator 등은 Adobe 제품군으로 한 번만 집계해요.</p>
- <p>언급 수는 GenRank 종합 순위와 별개입니다. 제품별 주제 중 언급이 많은 주제를 카드에 표시하고, 선택한 분야의 질문을 우선합니다. 제작사 안내는 대학 계약과 별도로 확인하며, 학생 인증과 요금 조건은 해당 페이지에서 확인하세요. 학교·학적·저장함은 이 브라우저에만 저장됩니다. 앱 이름을 두 글자 이상 입력하면 검색어만 GenRank.com API에 전달합니다. 실시간 조회는 최근 4주 동안의 측정치를 보여 주며, 같은 검색어는 5분간 재사용합니다.</p>
+ <p>언급 수는 GenRank 종합 순위와 별개입니다. 제품별 주제 중 언급이 많은 주제를 카드에 표시하고, 선택한 분야의 질문을 우선합니다. 제작사 안내는 대학 계약과 별도로 확인하며, 학생 인증과 요금 조건은 해당 페이지에서 확인하세요. 학교·학적·비교할 AI·저장함은 이 브라우저에만 저장됩니다. 결과를 공유하면 학교·학적·제품·선택한 AI가 주소에 담길 수 있어요. 앱 이름을 두 글자 이상 입력하면 검색어만 GenRank.com API에 전달합니다. 실시간 조회는 최근 4주 동안의 측정치를 보여 주며, 같은 검색어는 5분간 재사용합니다.</p>
  <button class="sub wide" id="forget">이 기기의 선택과 저장 내역 초기화</button>`);
  $('#forget').onclick=()=>{if(confirm('저장함, 학교, 학적을 지울까요? API 키는 유지됩니다.')){try{localStorage.removeItem('imisatda1')}catch{}location.reload()}};
 }
@@ -354,7 +388,7 @@ async function refresh(){
   const valid=d.results?.length===db.questions.length&&/^\d{4}-\d\d-\d\d$/.test(d.week)&&d.results.every((r,i)=>r.topic===i&&Array.isArray(r.rows)&&r.rows.length&&r.rows.every(m=>typeof m.name==='string'&&Array.isArray(m.items)&&m.items.every(k=>Object.hasOwn(db.products,k))));
   data=valid?d:{...data,fault:d.fault||(d.mode==='sample'?'key':'data')};
  }catch{if(step===generation)data={...data,fault:'network'}}
- finally{clearTimeout(long);if(step===generation){waiting=false;slow=false;draw()}}
+ finally{clearTimeout(long);if(step===generation){waiting=false;slow=false;draw();if($('#sharedList'))$('#kitSchool').onchange()}}
 }
 async function changeKey(body){
  if(busy)return;busy=true;
@@ -417,10 +451,22 @@ document.addEventListener('click',e=>{
  const linkPick=e.target.closest('a[data-pick]');
  if(linkPick&&(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey))return;
  const b=linkPick||e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.aiPick&&analysis?.rows.some(row=>guide.serviceKey(row.name)===d.aiPick)){
+   compareAI=prefs.ai=d.aiPick;save();
+   const receipt=$('#proof .receipt');
+   receipt.innerHTML=guide.evidence(analysis,data,compareAI);
+   const btn=receipt.querySelector('[aria-pressed="true"]');
+   btn?.focus({preventScroll:true});
+   if(available&&location.pathname.startsWith('/check/')){
+    const dest=guide.pathFor(prefs.school,prefs.status,analysis.pick,analysis.task,compareAI);
+    history.replaceState(null,'',dest);
+   }
+   return;
+ }
  if(d.inquire){dlg.close();focusProof(d.inquire);revealContact();return}
  if(d.swap){$('#status').value=d.swap;apply();goProof();return}
  if(d.pick){e.preventDefault();focusProof(d.pick);return}
- if(d.share){copyText('https://imisatda.vercel.app'+guide.pathFor(prefs.school,prefs.status,d.share,analysis?.task),'학교와 학적이 포함된 결과 링크를 복사했어요.');return}
+ if(d.share){copyText('https://imisatda.vercel.app'+guide.pathFor(prefs.school,prefs.status,d.share,analysis?.task,compareAI),'학교와 학적, 비교 기준이 담긴 링크를 복사했어요.');return}
  if(d.copy){copyText(d.copy,'공지 검색어를 복사했어요.');return}
  if(d.remind){reminder(...d.remind.split('|'));return}
  if(d.scan!==undefined){paper();if(b.closest('.examples'))$('#examplePaper').click();return}
@@ -453,4 +499,6 @@ $('#task').value=task;
 if(chosen)$('#query').value=db.products[chosen][0];
 draw();
 if(available)refresh();
+window.addEventListener('hashchange',sharedKit);
+sharedKit();
 for(const ev of ['click','change','input'])document.addEventListener(ev,()=>{routeReady=true},{capture:true,once:true});

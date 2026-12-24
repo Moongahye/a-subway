@@ -35,7 +35,7 @@ function render(data,pathname='/',query=''){
  const slots={coverage,schoolTop:guidePage?supportBlock:'',schoolBottom:guidePage?'':supportBlock,title:esc(title),description:esc(description),canonical:esc(base+(guidePage?db.schoolPath(s):id&&params.s?g.pathFor(s,st,id):pathname)),college:esc(college),query:esc(product),
   statuses:options(Object.entries(g.labels),st),topics:options(db.questions.map((row,i)=>[i,row[1]]),a.task??2),
   hint:params.s?'선택한 학교 · '+esc(college):'예시 학교 · 내 학교를 선택해 보세요',
-  proof:g.proof(a,data,!!id),trend:g.trend(a,data,data.trend),heading:esc((task||college)+' · 지원 조건 비교'),week:esc(data.week),
+  proof:g.proof(a,data,!!id,new URLSearchParams(query).get("ai")||""),trend:g.trend(a,data,data.trend),heading:esc((task||college)+' · 지원 조건 비교'),week:esc(data.week),
   records,universities,directory,edition:JSON.stringify(data).replaceAll('<','\\u003c')};
  return source.replace(/\{\{(\w+)\}\}/g,(_,key)=>slots[key]);
 }
