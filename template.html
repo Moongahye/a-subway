@@ -1,18 +1,54 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>이미샀다 | 대학생 소프트웨어 지원 찾기</title>
-<meta name="description" content="Microsoft 365부터 Adobe까지, AI가 추천한 프로그램을 학교 계정으로 쓸 수 있는지 확인하고 공식 신청 안내로 연결하세요."><link rel="icon" href="icon.svg"><link rel="stylesheet" href="style.css"><script defer src="catalog.js"></script><script defer src="schools.js"></script><script defer src="benefits.js"></script><script defer src="data.js"></script><script defer src="app.js"></script><meta property="og:title" content="이미샀다 · 우리 학교가 지원하는 소프트웨어"><meta property="og:description" content="엑셀이나 포토샵을 결제하기 전, 학교 계정으로 쓸 수 있는지 확인하세요."><meta property="og:image" content="/hero.svg"></head>
-<body><script type="application/json" id="edition">null</script><header><div class="wrap nav"><button id="home" aria-label="이미샀다 홈"><img width="37" height="37" alt="" src="icon.svg">이미샀다</button>
-<nav><button id="saved"><i data-icon="save"></i>저장함 <b id="savedN">0</b></button><button id="settings"><i data-icon="settings"></i>API 설정</button></nav></div></header>
-<main><div class="hero"><div class="wrap lead"><div><span class="kicker">대학생 소프트웨어 혜택 찾기</span><h1>결제하기 전에,<br>학교가 <em>이미 샀을지도!</em></h1>
-<p>앱을 검색하면 AI 추천 기록과 우리 학교의 이용 조건을 함께 볼 수 있어요.</p></div><img src="hero.svg" alt=""></div></div>
-<div class="wrap content"><section class="controls" aria-label="검색 조건">
-<div class="schoolWrap"><span class="label">학교</span><div class="field"><i data-icon="school"></i><button id="changeSchool" aria-haspopup="dialog"></button><i data-icon="down"></i><select hidden id="school" aria-label="학교"></select></div></div>
-<label><span>학적</span><div class="field"><select id="status" aria-label="학적"><option value="now">재학생</option><option value="leave">휴학생</option><option value="grad">졸업생</option></select><i data-icon="down"></i></div></label>
-<label class="search"><span>프로그램 검색</span><div class="field"><i data-icon="search"></i><input id="query" type="search" maxlength="70" placeholder="앱 이름으로 실시간 검색" autocomplete="off"></div></label>
+<!doctype html>
+<html lang="ko"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{{title}}</title><meta name="description" content="{{description}}">
+<link rel="canonical" href="{{canonical}}"><meta name="theme-color" content="#f8f7ef">
+<meta property="og:type" content="website"><meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="{{title}}"><meta property="og:description" content="{{description}}">
+<meta property="og:url" content="{{canonical}}"><meta property="og:image" content="https://imisatda.vercel.app/share.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image"><link rel="icon" href="/icon.svg">
+<link rel="stylesheet" href="/style.css">
+<style>/* Critical layout also works before interactive scripts load */
+.ticket{display:grid;grid-template-columns:1.05fr 1fr}
+.decision,.receipt{min-width:0;overflow-wrap:anywhere}
+@media(max-width:800px){.ticket{grid-template-columns:minmax(0,1fr)}.decision{order:0}.receipt{order:1}}
+</style>
+<script defer src="/catalog.js"></script><script defer src="/schools.js"></script>
+<script defer src="/benefits.js"></script><script defer src="/data.js"></script>
+<script defer src="/guide.js"></script><script defer src="/app.js"></script></head>
+<body>
+<header><div class="wrap nav">
+<button id="home" aria-label="이미샀다 홈"><img width="36" height="36" alt="" src="/icon.svg">이미샀다</button>
+<nav><button id="syllabus"><i data-icon="paper"></i>강의계획서<span> 읽기</span></button>
+<button id="saved"><i data-icon="save"></i>저장함 <b id="savedN">0</b></button><button id="settings" hidden>API 설정</button></nav>
+</div></header>
+<main class="wrap">
+<div class="mast"><div><h1>결제하기 전에,<br class="phone"> 학교가 <em>이미 샀을지도!</em></h1>
+<p>AI가 추천한 앱, 내 학교 계정으로 쓸 수 있는지 확인하세요.</p></div><img src="/hero.svg" alt="" width="262" height="134"></div>
+<section class="controls" aria-label="학교, 학적, 과제 선택과 앱 검색">
+<div class="schoolWrap"><span class="label">학교</span><div class="field"><i data-icon="school"></i><button id="changeSchool" aria-haspopup="dialog">{{college}}</button><i data-icon="down"></i><select hidden id="school" aria-label="학교"></select></div></div>
+<label><span>학적</span><div class="field"><select id="status" aria-label="학적">{{statuses}}</select><i data-icon="down"></i></div></label>
+<label><span>과제</span><div class="field"><select id="task" aria-label="과제">{{topics}}</select><i data-icon="down"></i></div></label>
+<label class="search"><span>앱 이름</span><div class="field"><i data-icon="search"></i><input id="query" type="search" maxlength="70" placeholder="예: 엑셀, 포토샵" value="{{query}}" autocomplete="off"></div></label>
 <button class="main" id="go">혜택 찾기</button></section>
-<div class="helper"><span id="totals">학교 검색 403곳 · 앱 247종</span><button id="other">다른 학교 찾기</button><button id="how">이용 기준 안내</button></div>
-<section id="results"><div class="heading"><h2 id="heading">학교별 지원 프로그램</h2><button id="source"></button></div>
-<section id="liveSearch" aria-label="GenRank 실시간 검색" aria-live="polite" hidden></section><div class="filters" id="filter"></div><div id="statusline" role="status"></div>
-<div id="cards"><!--records--></div><button id="more" class="sub" hidden>더 보기</button></section>
-<div class="tail"><details><summary>학교별 소프트웨어 공식 안내</summary><!--universities--></details><p>학교 목록 출처 · <a href="https://m.academyinfo.go.kr/intro/intro0350/intro.do" target="_blank" rel="noopener">대학알리미 2026년 공시대상학교</a> · 403곳 중 34곳의 소프트웨어 안내를 검토했어요.</p><strong>신청 전, 학교 공지를 확인하세요.</strong><p>학교 자료 확인일 2026.12.22 · 학업용 기준입니다. 계약 변경, 수업, 기기, 잔여 수량에 따라 실제 이용 여부가 달라져요.</p><p>AI 언급은 품질이나 학교의 지원을 보장하지 않습니다. 출처: <a href="https://www.genrank.com/ko-kr/" target="_blank" rel="noopener">GenRank.com</a></p><p><a href="https://github.com/Moongahye/a-subway" rel="noopener" target="_blank">GitHub 소스 코드</a> · 학교 자료 확인 및 서비스 개발에 ChatGPT와 Codex를 활용했습니다.</p></div></div></main>
+<div class="helper"><span id="totals">{{hint}}</span><button id="other">학교 변경</button><button id="how">이용 기준</button></div>
+<section id="results" aria-label="학교 지원 판정과 근거">
+<div class="examples"><b>바로 체험</b><button data-case="sk" hidden id="exampleSK">성균관대 × SAS</button><button data-case="dk">단국대 휴학생 × 엑셀</button><button data-case="ss">성신여대 × 한컴독스</button><button data-scan>수업 공지 분석</button></div>
+<div id="notice" role="status"></div><div id="proof">{{proof}}</div>
+<div id="weekline">{{trend}}</div><section id="liveSearch" aria-label="GenRank 실시간 검색" aria-live="polite" hidden></section>
+</section>
+<section class="browse" id="browse"><div class="heading"><h2 id="heading">{{heading}}</h2><button id="source">출처: GenRank.com · {{week}} 시작 주</button></div>
+<div class="filters" id="filter"></div><div id="statusline" role="status"></div>
+<div id="cards">{{records}}</div><button id="more" class="sub" hidden>더 보기</button>
+</section>
+<div class="tail"><details><summary>학교별 지원 안내와 공식 출처</summary>{{universities}}</details>
+<details><summary>과제별 비교 및 앱 찾아보기</summary>{{directory}}</details>
+<p>학교 목록 · <a href="https://m.academyinfo.go.kr/intro/intro0350/intro.do" target="_blank" rel="noopener">대학알리미 2026년 공시대상학교</a> 403곳 중 34곳의 안내를 확인했어요. 학교 자료 확인일 2026.12.22, 일부 12.24 보완.</p>
+<p>학교 계약은 학기별로 바뀔 수 있어요. 신청 전 수업·기기·잔여 수량은 학교 공지에서 확인하세요. 추천 자료 출처: <a href="https://www.genrank.com/ko-kr/" target="_blank" rel="noopener">GenRank.com</a> · <a href="https://github.com/Moongahye/a-subway" rel="noopener" target="_blank">GitHub</a></p>
+<p>학교 자료 정리와 서비스 개발에 ChatGPT와 Codex를 활용했어요.</p></div>
+</main>
 <dialog id="dlg" aria-labelledby="dlgTitle"><section id="panel"></section></dialog><div role="status" id="toast" hidden></div>
-<noscript>학교별 혜택 조회에는 자바스크립트가 필요합니다.</noscript></body></html>
+<noscript>학교와 앱별 공식 안내는 이 페이지에서 바로 열 수 있습니다. 맞춤 검색과 저장에는 자바스크립트가 필요합니다.</noscript>
+<script type="application/json" id="edition">{{edition}}</script>
+</body></html>

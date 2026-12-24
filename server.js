@@ -16,6 +16,8 @@ const app=http.createServer(async(req,res)=>{
   res.setHeader('X-Content-Type-Options','nosniff');
   res.setHeader('Referrer-Policy','no-referrer');
   res.setHeader('Content-Security-Policy',"default-src 'self'; style-src 'self' 'unsafe-inline'; frame-ancestors 'none'; form-action 'self'; object-src 'none'; base-uri 'none'");
+  if(url.pathname==='/api/trend')return await require('./api/trend')(req,res);
+  if(/^\/(school|task|app|check)\//.test(url.pathname))return require('./api/page')(req,res);
   if(url.pathname==='/api/search')return await search(req,res);
   if(url.pathname==='/api/recommendations')return await recommendations(req,res);
   if(url.pathname==='/local/settings'){
@@ -33,10 +35,10 @@ const app=http.createServer(async(req,res)=>{
     fs.writeFileSync(keyFile,'GENRANK_API_KEY='+key+'\n',{mode:0o600});
     process.env.GENRANK_API_KEY=key;
    }
-   recommendations.reset();search.reset();return json(res,200,{saved:!!process.env.GENRANK_API_KEY})
+   recommendations.reset();search.reset();require('./api/trend').reset();return json(res,200,{saved:!!process.env.GENRANK_API_KEY})
   }
   const file=url.pathname==='/'?'index.html':url.pathname.slice(1);
-  const files={'index.html':'text/html','style.css':'text/css','app.js':'text/javascript','catalog.js':'text/javascript','schools.js':'text/javascript','benefits.js':'text/javascript','data.js':'text/javascript','hero.svg':'image/svg+xml','icon.svg':'image/svg+xml'};
+  const files={'guide.js':'text/javascript','share.png':'image/png','robots.txt':'text/plain','sitemap.xml':'application/xml','index.html':'text/html','style.css':'text/css','app.js':'text/javascript','catalog.js':'text/javascript','schools.js':'text/javascript','benefits.js':'text/javascript','data.js':'text/javascript','hero.svg':'image/svg+xml','icon.svg':'image/svg+xml'};
   if(req.method!=='GET'||!Object.hasOwn(files,file))return json(res,404,{});
   res.writeHead(200,{'Content-Type':files[file]+'; charset=utf-8','Cache-Control':'no-cache'});
   res.end(fs.readFileSync(path.join(__dirname,'dist',file)));

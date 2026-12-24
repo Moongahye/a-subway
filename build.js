@@ -25,15 +25,19 @@ async function getData(){
  return new Promise((resolve,reject)=>api({method:'GET'},{setHeader(){},end(content){resolve(JSON.parse(content))}}).catch(reject));
 }
 async function build(measured){
- const d=sanitize(measured||await getData());
- const schools=db.schools.filter(s=>s[2]).map(([s,name,url])=>'<p><a href="'+url+'" target="_blank" rel="noopener">'+esc(name)+'</a>'+Object.keys(db.offers[s]).map(id=>esc(db.products[id][0])).join(' · ')+'</p>').join('');
- const records=d.results.map(({topic,rows})=>{
- const [slug,,question]=db.questions[topic],items=[...new Set(rows.flatMap(r=>r.items))];
- return '<article class="card"><h3>'+esc(question)+'</h3><p>'+items.map(id=>esc(db.products[id][0])).join(', ')+'</p><a href="https://www.genrank.com/ko-kr/q/'+slug+'">출처: GenRank.com · '+d.week+' 시작 주</a></article>';
- }).join('');
- const source=fs.readFileSync(path.join(__dirname,'template.html'),'utf8');
- const html=source.replace('id="edition">null',()=> 'id="edition">'+JSON.stringify(d).replaceAll('<','\\u003c')).replace('<!--records-->',records).replace('<!--universities-->',schools);
+ const {render,sitemap}=require('./render');
+ const offline=process.argv.includes('--offline');
+ const seed=offline?require('./dist/edition.json'):null;
+ const d=sanitize(seed?{...seed,mode:'live'}:measured||await getData());
+ let trend=seed?.trend;
+ if(!offline&&process.env.GENRANK_API_KEY){
+  await require('./api/trend')({method:'GET',url:'/api/trend?topic=2'},{setHeader(){},end(v){trend=JSON.parse(v)}});
+ }
+ if(trend?.weeks?.[1]===d.week)d.trend=trend;
+ const html=render(d);
  if(/grk_[\w.-]{6,}/i.test(html))throw Error('비밀 값 감지');
+ fs.writeFileSync(path.join(__dirname,'dist/edition.json'),JSON.stringify(d));
+ fs.writeFileSync(path.join(__dirname,'dist/sitemap.xml'),sitemap());
  fs.writeFileSync(target,html);
  console.log('Published edition',d.week,d.results.map(x=>x.rows.length));
 }

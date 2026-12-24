@@ -32,7 +32,7 @@ const db=(()=>{
  matlab:['yes','교내외에서 MATLAB 사용 가능','포털 일반 게시판에서 MATLAB 라이선스 갱신 및 신규 이용 안내를 검색하세요. 상업용은 제외돼요.'],
  adobe:['ask','Adobe 계정 배정 확인','개인 계정형은 배정 수량이 정해져 있어요. 포털에서 ADOBE 라이선스 공지와 사용하려는 앱의 포함 여부를 확인하세요.'],
  han:['lab','교내 장비·학내망 조건','아래한글은 학내 기기 또는 학내망 조건이 있어요. 포털에서 한컴오피스 라이선스 공지를 확인하세요.'],
- sas:['yes','학내외 수업·연구용 SAS','일반 게시판에서 SAS 라이선스 갱신 및 신규 신청 공지를 확인하세요. 상업적 사용은 제외돼요.'],
+ sas:['yes','학내외 수업·연구용 SAS','킹고 포털 로그인 → 게시판 → 일반에서 ‘SAS 라이선스 갱신 및 신규 이용 안내’를 검색하세요. 학내외에서 쓸 수 있고 상업적 이용은 제외돼요.'],
  spss:['ask','지정 수업 수강자 승인 필요','개설 강좌의 수강생만 수업용으로 신청할 수 있어요. 정보통신팀의 승인과 갱신 일정을 확인하세요.']},
  dk:{
  ms:['yes','개인 PC에서 Office 이용','학교 포털에서 MS 365를 검색하고 학교 계정을 만드세요. 신입생은 개강 후 신청할 수 있어요. 휴학과 졸업 유예도 대상에 포함돼요.',null,'yes'],
@@ -131,6 +131,7 @@ const db=(()=>{
    const common={id,name:products[id][0],cat:products[id][1],status,title,detail,url:url||school[2]||schoolSearch(school[1],products[id][0])};
    if(!row)return common;
    if(st==='leave'&&leave!=='yes')return {...common,status:leave==='no'?'no':'unknown',title:leave==='no'?'휴학생은 이용 대상에서 제외':'휴학생 자격 확인 필요',detail:leave==='no'?'휴학 중 신청과 이용이 제한돼요. 복학 후 모집 시기를 확인하세요.':'재학 기준으로 안내된 제품입니다. 휴학 중 사용 가능 여부는 학교 담당 부서에 확인하세요.'};
+   if(st==='grad'&&s==='ss'&&id==='docs')return {...common,status:'no',title:'졸업생은 신청·사용 불가',detail:'졸업 시 서비스가 중단돼요. 재학 중에 저장한 자료는 별도 백업하세요.'};
    if(st==='grad')return {...common,status:'unknown',title:'졸업 후 계정 이용 여부 확인',detail:'재학생용 혜택을 그대로 적용할 수 없어요. 학교에 이용 종료일을 확인하고 개인 자료를 백업하세요.'};
    return common;
  }

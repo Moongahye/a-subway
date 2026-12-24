@@ -1,6 +1,7 @@
 'use strict';
 const $=x=>document.querySelector(x), esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const paths={
+ paper:'M5 2h10l4 4v16H5zM14 2v6h5M8 12h8M8 16h6',
  settings:'M9 3h6l1 3 3-1 3 5-2 2 2 2-3 5-3-1-1 3H9l-1-3-3 1-3-5 2-2-2-2 3-5 3 1zM16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
  save:'M6 3h12a1 1 0 0 1 1 1v17l-7-5-7 5V4z',school:'M2 8l10-5 10 5-10 5zM6 11v6q6 5 12 0v-6m4-3v9',
  search:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0zm-2 5 6 6',down:'M6 9l6 6 6-6',close:'M6 6l12 12M18 6 6 18',ok:'m5 12 5 5 9-10',box:'M4 4h16v16H4z',check:'M4 4h16v16H4zM8 12l3 3 5-6',info:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 11v5m0-9v.2'};
@@ -58,7 +59,7 @@ function evidence(id){
 }
 function focusAI(id){
  const r=evidence(id).sort((a,b)=>b.sources.length-a.sources.length);
- return r.find(x=>[1,2,3,4,4,5,5,5,5,2,2,6,6,6,7,7,3][x.topic]===tab)||r[0];
+ return r.find(x=>x.topic===analysis?.task)||r.find(x=>[1,2,3,4,4,5,5,5,5,2,2,6,6,6,7,7,3][x.topic]===tab)||r[0];
 }
 function order(id){
  const r=record(id),a=focusAI(id);
@@ -81,11 +82,11 @@ function displayLive(){
    const source='https://www.genrank.com/ko-kr/e/'+encodeURIComponent(item.slug);
    const steps=known?'<button data-detail="'+esc(item.id)+'">'+esc(states[record(item.id).status])+' · 조건 보기</button>':link(db.schoolSearch(school()[1],item.name),'학교 공지 검색 ↗');
    return '<div class="lookupRow"><strong>'+esc(item.name)+'</strong><span>'+esc(item.category)+(item.total>0&&item.hits!=null?' · AI 답변 '+Number(item.total)+'개 중 '+Number(item.hits)+'개 언급':'')+'</span>'+link(source,'GenRank.com ↗')+steps+'</div>';
- }).join(''):'<p>GenRank에서 일치하는 소프트웨어를 찾지 못했어요. 아래의 학교별 안내도 확인하세요.</p>');
+ }).join(''):'<p>GenRank에서 일치하는 소프트웨어를 찾지 못했어요. 학교별 안내도 확인하세요.</p>');
 }
 function queryLive(now=false){
  const q=activeQuery(),id=++version;
- clearTimeout(lookupTimer);lookupController?.abort();remote=null;displayLive();
+ clearTimeout(lookupSlow);clearTimeout(lookupTimer);lookupController?.abort();remote=null;displayLive();
  if(!available||!q)return;
  if(q.length<2||q.length>70||/grk_|https?:|@/i.test(q)){
    remote={q,message:'앱 이름을 2~70자로 입력하세요. 학교 목록과 저장된 앱은 바로 검색할 수 있어요.'};displayLive();return;
@@ -94,6 +95,7 @@ function queryLive(now=false){
  lookupTimer=setTimeout(async()=>{
   const ctrl=lookupController=new AbortController();
   const timeout=setTimeout(()=>ctrl.abort(),9500);
+  lookupSlow=setTimeout(()=>{if(id===version){remote={q,message:'조회가 늦어지고 있어요. 위의 학교 안내와 저장 자료를 먼저 확인하세요.'};displayLive()}},1900);
   try{
    const res=await fetch('/api/search?q='+encodeURIComponent(q),{signal:ctrl.signal});
    const data=await res.json();
@@ -103,44 +105,113 @@ function queryLive(now=false){
    if(id!==version)return;
    const message={quota:'API 요청 한도에 도달했어요. 잠시 후 다시 시도하세요.',key:'API 키가 연결되지 않았어요.',auth:'API 인증을 확인할 수 없어요.',query:'앱 이름을 확인하세요.'}[e.message]||'GenRank에 연결하지 못했어요.';
    remote={q,message:message+' 저장된 자료는 계속 검색할 수 있어요.',retry:true};
-  }finally{clearTimeout(timeout);if(id===version)displayLive()}
+  }finally{clearTimeout(timeout);if(id===version){clearTimeout(lookupSlow);draw()}}
  },now?0:650);
 }
 
+
+const route=guide.route(location.pathname)||{};
+const initialParam=new URLSearchParams(location.search).get('topic');
+const explicitTopic=initialParam!==null&&/^\d+$/.test(initialParam)&&db.questions[+initialParam]?+initialParam:null;
+if(route.s)prefs.school=route.s;
+if(route.st)prefs.status=route.st;
+prefs.book=prefs.book.filter(v=>typeof v==='string'&&guide.campus(v.split('|')[0])&&Object.hasOwn(db.products,v.split('|')[1]));
+let task=route.topic??explicitTopic??(route.id?guide.best(data,route.id,null):null)??2;
+let chosen=route.id,scope=route.s&&!route.id&&!route.topic?'all':'task',analysis=null;
+const trends=new Map(),failedTrends=new Set(),pendingTrends=new Set();
+let slow=false,lookupSlow,routeReady=false;
+if(edition?.trend)trends.set(edition.week+'|'+edition.trend.topic,edition.trend);
+function goProof(){
+ const el=$('#results');
+ if(el.getBoundingClientRect().top<0||el.getBoundingClientRect().top>innerHeight*.32)el.scrollIntoView({block:'start'});
+}
+function showNotice(){
+ const issue={key:'실시간 연결이 설정되지 않았어요.',quota:'API 사용 한도에 도달했어요.',network:'GenRank 응답을 받지 못했어요.',auth:'GenRank 인증을 확인할 수 없어요.',stale:'최신 측정값이 아직 준비되지 않았어요.',data:'완료된 주차의 모든 답변을 확인하지 못했어요.'};
+ const msg=waiting&&slow?'GenRank 응답이 늦어지고 있어요.':data.fault?issue[data.fault]||issue.network:'';
+ $('#notice').innerHTML=msg?'<div class="warning">'+esc(msg)+' '+esc(data.week)+' 시작 주 자료와 학교 공지는 계속 볼 수 있어요. '+(!waiting?'<button id="retryWeek">다시 시도</button>':'')+'</div>':'';
+}
+async function showTrend(){
+ const el=$('#weekline'),a=analysis;
+ if(!a||a.task===null){el.replaceChildren();return}
+ const key=data.week+'|'+a.task;
+ if(trends.has(key)){el.innerHTML=guide.trend(a,data,trends.get(key));return}
+ if(!available||data.fault||waiting){el.replaceChildren();return}
+ if(failedTrends.has(key)){el.innerHTML='<p class="trendFail">지난주와 비교할 자료를 불러오지 못했어요. <button id="retryTrend">다시 시도</button></p>';return}
+ el.innerHTML='<p class="trendFail">두 주의 공통 AI 응답을 비교하는 중…</p>';
+ if(pendingTrends.has(key))return;
+ pendingTrends.add(key);
+ try{
+  const r=await fetch('/api/trend?topic='+a.task,{signal:AbortSignal.timeout(8500)});
+  const value=await r.json();
+  if(!r.ok||value.topic!==a.task||value.weeks?.[1]!==data.week||!Array.isArray(value.items))throw Error();
+  trends.set(key,value);
+ }catch{failedTrends.add(key)}
+ finally{pendingTrends.delete(key);if(analysis?.task===a.task)showTrend()}
+}
+function pinLabels(){
+ document.querySelectorAll('#proof [data-bm]').forEach(b=>{
+  const on=prefs.book.includes(code(b.dataset.bm));b.setAttribute('aria-pressed',on);b.innerHTML=icon('save',17,on)+(on?'저장됨':'저장');
+ });
+}
+function focusProof(id){
+ if(!Object.hasOwn(db.products,id))return;
+ clearTimeout(lookupTimer);lookupController?.abort();version++;remote=null;
+ chosen=id;$('#query').value=db.products[id][0];take=12;tab=0;only=justAI=perksOnly=false;
+ task=guide.best(data,id,task)??task;draw();goProof();
+}
+function analyzeSelection(){
+ const q=activeQuery(),list=guide.match(q);
+ let id=chosen||list[0]||(q&&remote?.q===q?remote.items?.find(x=>x.id)?.id:null);
+ if(q&&!id)return null;
+ return guide.analyze(data,prefs.school,prefs.status,task,id);
+}
+function displayProof(){
+ analysis=analyzeSelection();
+ const a=analysis;
+ $('#proof').innerHTML=a?guide.proof(a,data,!!activeQuery()):'';
+ if(a?.pick&&!school()[2])$('#proof').insertAdjacentHTML('afterbegin','<div class="warning">이 대학은 계약을 확인하기 전이에요. 제작사 조건과 학교 공지 검색을 이용해 보세요.</div>');
+ $('#task').value=a?.task??task;
+ $('#totals').textContent=(changed||route.s?'학교 403곳 · 공식 안내 34곳':'예시 학교 · 내 학교를 선택하세요');
+ $('#exampleSK').hidden=prefs.school==='sk'&&prefs.status==='now'&&!activeQuery()&&task===2;
+ pinLabels();showNotice();showTrend();
+ // On an opened permalink keep the address consistent after a visitor changes the result.
+ if(available&&location.pathname!=='/'){
+  const next=a?.pick?guide.pathFor(prefs.school,prefs.status,a.pick,a.task):'/';
+  if(next!==location.pathname+location.search&&routeReady)history.replaceState(null,'',next);
+ }
+}
 function draw(){
- displayLive();
- const q=normalize($('#query').value.trim());
+ displayLive();displayProof();
+ const q=activeQuery();
  $('#changeSchool').textContent=school()[1];
  $('#changeSchool').title=school()[1];
- const matches=id=>db.products[id].slice(0,3).some(str=>normalize(str).includes(q))||db.products[id][2].split(' ').some(v=>normalize(v)===q);
- const rank=id=>q&&normalize(db.products[id][0])===q?-3000:q&&db.products[id][2].split(' ').map(normalize).includes(q)?-2000:order(id);
-
- let ids=Object.keys(db.products).filter(id=>{
+ const list=guide.match(activeQuery()),a=analysis;
+ const scoped=!q&&scope==='task'&&!!a?.ids.length;
+ const ranked=q?[...new Set([...list,...(remote?.q===activeQuery()?remote.items?.map(x=>x.id).filter(k=>Object.hasOwn(db.products,k))||[]:[])])]:scoped?a.ids:Object.keys(db.products);
+ let ids=ranked.filter(id=>{
    const r=record(id);
-   return (!tab||r.cat===labels[tab]||(id==='ms'&&tab===3))&&(!only||r.status==='yes')&&(!perksOnly||!!benefits[id])&&(!justAI||focusAI(id))&&
-    (!q||matches(id));
- }).sort((a,b)=>rank(a)-rank(b));
+   return (!tab||r.cat===labels[tab]||(id==='ms'&&tab===3))&&(!only||r.status==='yes')&&(!perksOnly||!!benefits[id])&&(!justAI||focusAI(id));
+ });
+ if(!q)ids.sort((x,y)=>order(x)-order(y));
  $('#savedN').textContent=prefs.book.length;
- $('#heading').innerHTML=school()[1]+' <span>검색 결과 '+ids.length+'개</span>';
- $('#source').innerHTML=icon('info',16)+' 출처: GenRank.com · '+(waiting?'불러오는 중':modeLabel[data.mode]+' · '+esc(data.week.replaceAll('-','.'))+' 주');
- $('#filter').innerHTML=labels.map((l,i)=>'<button data-tab="'+i+'" class="'+(tab===i?'active':'')+'" aria-pressed="'+(tab===i)+'">'+l+'</button>').join('')+
- '<button id="perks" class="'+(perksOnly?'active':'')+'" aria-pressed="'+perksOnly+'">제작사 안내</button><button id="aiOnly" class="'+(justAI?'active':'')+'" aria-pressed="'+justAI+'">AI 언급만</button><button id="only" class="only '+(only?'active':'')+'" aria-pressed="'+only+'">'+icon(only?'check':'box',17)+'학교 지원만</button>';
- const n=ids.filter(id=>focusAI(id)).length,m=ids.filter(id=>focusAI(id)&&record(id).status==='yes').length;
- $('#statusline').textContent=(data.fault?'API 확인 필요 · ':'')+(n?'AI가 언급한 제품군 '+n+'개 중 '+m+'개가 ‘학교 지원’ 조건에 맞아요.':'학교 안내에 따른 프로그램을 확인하세요.')+(changed?'':' 내 학교와 학적을 선택해 보세요.');
- if(!school()[2])$('#statusline').innerHTML='아직 이 학교의 계약을 확인하지 못했어요. '+link(db.schoolSearch(school()[1]),'학교 공지 검색 ↗');
- else if(!only&&!q&&!tab&&!perksOnly&&!justAI)$('#statusline').textContent=(data.fault?'API 확인 필요 · ':'')+'학교 안내 '+Object.keys(db.offers[prefs.school]).length+'개 중 '+ids.filter(id=>record(id).status==='yes').length+'개가 현재 학적의 학교 지원 조건에 맞아요. AI 언급 제품군은 '+n+'개예요.';
- if(perksOnly)$('#statusline').textContent='학생 인증, 할인, 무료 도구 등 제작사가 별도로 안내한 항목입니다. 학교 지원과 이용 조건이 달라요.';
+ $('#heading').innerHTML=esc(scoped?db.questions[a.task][1]+' · 추천과 학교 지원':school()[1])+' <span>'+ids.length+'개</span>';
+ $('#source').innerHTML=icon('info',16)+' 출처: GenRank.com · '+esc(data.week)+' 시작 주 · '+(waiting?'갱신 확인 중':modeLabel[data.mode]);
+ $('#filter').innerHTML=(!q?'<button class="scope" id="switchTask">'+(scoped?'모든 앱 247종 보기':'이 과제 추천만 보기')+'</button>':'')+
+ (scoped?'':labels.map((l,i)=>'<button data-tab="'+i+'" class="'+(tab===i?'active':'')+'" aria-pressed="'+(tab===i)+'">'+l+'</button>').join(''))+
+ '<button id="perks" class="'+(perksOnly?'active':'')+'" aria-pressed="'+perksOnly+'">제작사 안내</button>'+(!scoped?'<button id="aiOnly" class="'+(justAI?'active':'')+'" aria-pressed="'+justAI+'">AI 언급만</button>':'')+'<button id="only" class="only '+(only?'active':'')+'" aria-pressed="'+only+'">'+icon(only?'check':'box',17)+'학교 지원만</button>';
+ $('#statusline').textContent=(scoped?'같은 질문에서 찾은 제품군을 학교 이용 조건 순으로 정리했어요. ':q?'입력한 앱 이름을 제품군과 연결했어요. ':'학교 공지와 제작사 안내를 구분해 표시해요. ')+(ids.length?'학교 지원 '+ids.filter(k=>record(k).status==='yes').length+'개':'');
+ if(perksOnly)$('#statusline').textContent='학생 인증, 할인, 무료 도구 등 제작사에서 별도로 안내한 항목이에요.';
  $('#more').hidden=ids.length<=take;
  $('#more').textContent='더 보기 · '+Math.min(take,ids.length)+' / '+ids.length;
  $('#cards').innerHTML=ids.slice(0,take).map(id=>{
   const r=record(id),on=prefs.book.includes(code(id)),a=focusAI(id),extra=benefits[id],useExtra=extra&&(r.status==='unknown'||perksOnly);
-  return `<article class="card"><div class="top">${logo(id)}<button class="bm" data-bm="${id}" aria-label="${r.name} ${on?'저장 취소':'저장'}" aria-pressed="${on}">${icon('save',22,on)}</button></div>
-  <h3><button data-detail="${id}">${esc(r.name)}</button></h3><p><span class="badge ${useExtra?'vendor':r.status}">${useExtra?extra[0]:states[r.status]}</span> ${useExtra?extra[1]:r.title}</p>
-  ${a?'<a class="origin" href="'+slug(a.topic)+'" target="_blank" rel="noopener noreferrer">GenRank.com ↗ · '+esc(data.week)+' 시작 주</a>':''}
-  <div class="foot"><button class="evidence" data-detail="${id}">${a?('AI '+a.sources.length+'곳 언급'):(db.offers[prefs.school][id]?'학교 안내':'이용 방법')} ${icon('info',14)}</button><button data-detail="${id}">${r.status==='yes'?'신청 방법':'조건 확인'}</button></div></article>`
- }).join('')||'<div class="empty"><h3>등록된 학교·앱 목록에는 일치하는 항목이 없어요.</h3><p>학교에서 제공하지 않는다는 뜻은 아니에요.</p><button class="sub" id="reset">검색 조건 초기화</button> '+link(school()[2]||db.schoolSearch(school()[1]),school()[2]?'학교 공식 안내':'학교 공지 검색','btn sub')+'</div>';
+  return '<article class="card"><div class="product">'+logo(id)+'<div><h3><a href="'+guide.pathFor(prefs.school,prefs.status,id,a?.topic)+'" data-pick="'+id+'">'+esc(r.name)+'</a></h3>'+
+  '<p><span class="badge '+(useExtra?'vendor':r.status)+'">'+(useExtra?extra[0]:states[r.status])+'</span> '+esc(useExtra?extra[1]:r.title)+'</p></div></div>'+
+  '<div class="foot">'+(a?link(slug(a.topic),'GenRank.com ↗ · '+db.questions[a.topic][1]+' '+a.sources.length+'/'+a.rows.length+'곳 · '+data.week+' 시작 주','origin'):'<span class="origin">해당 주 질문에서 직접 연결된 추천 없음</span>')+'</div>'+
+  '<div class="actions"><button data-detail="'+id+'" class="sub">'+(r.status==='yes'?'신청 방법':'조건 확인')+'</button><button class="bm" data-bm="'+id+'" aria-label="'+esc(r.name)+' '+(on?'저장 취소':'저장')+'" aria-pressed="'+on+'">'+icon('save',21,on)+'</button></div></article>';
+ }).join('')||'<div class="empty"><h3>이 조건에 맞는 앱을 찾지 못했어요.</h3><p>학교에서 제공하지 않는다는 뜻은 아니에요. 예를 들어 엑셀, 노션처럼 짧게 입력해 보세요.</p><button class="sub" id="reset">검색 조건 초기화</button> '+link(school()[2]||db.schoolSearch(school()[1]),school()[2]?'학교 공식 안내':'학교 공지 검색','btn sub')+'</div>';
 }
-function reset(){clearTimeout(lookupTimer);lookupController?.abort();version++;remote=null;take=12;tab=0;only=justAI=perksOnly=false;$('#query').value='';draw()}
+function reset(){chosen=null;scope="task";clearTimeout(lookupTimer);lookupController?.abort();version++;remote=null;take=12;tab=0;only=justAI=perksOnly=false;$('#query').value='';draw()}
 function panel(title,content){
  $('#panel').innerHTML='<div class="between"><h2 id="dlgTitle">'+title+'</h2><button class="close" aria-label="닫기" id="close">'+icon('close')+'</button></div>'+content;
  $('#close').onclick=()=>dlg.close();if(!dlg.open)dlg.showModal();dlg.scrollTop=0;
@@ -153,7 +224,7 @@ function detail(id){
  <div class="soft"><span class="badge ${r.status}">${states[r.status]}</span><h3>${r.title}</h3><p>${r.detail}</p></div>
  ${db.offers[prefs.school][id]?link(r.url,'학교 공식 안내 열기','btn main wide'):link(db.schoolSearch(school()[1],r.name),'이 앱의 학교 공지 검색 ↗','btn sub wide')}
  ${prefs.school==='ys'&&id==='ms'&&prefs.status==='now'?link('https://o365.yonsei.ac.kr/','학교 계정 만들기','btn sub wide'):''}
- <p class="small">${db.offers[prefs.school][id]?'안내 확인 2026.12.22 · 학교에서 최종 확인하세요.':'학교 계약은 미확인 상태입니다. 검색하면 학교와 앱 이름이 Google에 전달됩니다.'}</p>
+ <p class="small">${db.offers[prefs.school][id]?'안내 확인 2026.12.22~24 · 학교에서 최종 확인하세요.':'학교 계약은 미확인 상태입니다. 검색하면 학교와 앱 이름이 Google에 전달됩니다.'}</p>
  ${extra?'<div class="vendorbox"><span class="badge vendor">'+extra[0]+'</span><h3>'+extra[1]+'</h3><p>'+extra[2]+'</p>'+link(extra[3],'제작사 공식 페이지 ↗','btn main wide')+'</div>':''}
  <h3>AI가 언급한 제품군</h3>
  ${ev.map(row=>'<div class="item">'+link(slug(row.topic),db.questions[row.topic][2])+'<p>'+row.sources.length+' / '+row.rows.length+'곳 · '+row.sources.map(esc).join(', ')+'</p></div>').join('')||'<p>현재 분석한 질문에서 직접 연결된 추천이 없어요.</p>'}
@@ -161,13 +232,59 @@ function detail(id){
  ${alternatives(id)}
  <button class="sub wide" data-bm="${id}" id="detailSave">${prefs.book.includes(code(id))?'저장 취소':'이 프로그램 저장'}</button>`);
 }
+
+function paper(){
+ panel('강의계획서에서 앱 찾기','<p class="intro">'+esc(school()[1])+' · '+guide.labels[prefs.status]+'</p><p>강의계획서나 과제 공지에서 준비물 부분을 붙여넣으세요. 원문은 이 브라우저에서만 분석하고 저장하지 않아요.</p>'+
+ '<label for="syllText">수업 공지</label><textarea id="syllText" rows="4" maxlength="12000" placeholder="예: SAS로 분석하고 엑셀로 표를 정리하세요."></textarea>'+
+ '<div class="cta"><button class="sub" id="examplePaper">예시 넣기</button><button class="main" id="parsePaper">준비표 만들기</button></div><div id="paperResult" aria-live="polite"></div>');
+ const field=$('#syllText');
+ $('#examplePaper').onclick=()=>{field.value='통계 실습은 SAS와 SPSS로 진행합니다. 엑셀로 표를 정리하고 한글로 보고서를 작성하세요. 발표 자료는 피그마로 제작합니다.';$('#parsePaper').click()};
+ field.oninput=()=>$('#paperResult').replaceChildren();
+ $('#parsePaper').onclick=()=>{
+  const ids=guide.scan(field.value);
+  const out=$('#paperResult');
+  if(!ids.length){out.innerHTML='<p class="warning">앱 이름을 찾지 못했어요. 과목명 대신 Excel, SAS, 포토샵처럼 정확한 이름을 입력하세요.</p>';return}
+  const groups=guide.buckets(prefs.school,prefs.status,ids);
+  out.innerHTML='<div class="paperHead"><h3>수업 준비표 · '+ids.length+'개 제품군</h3><p>'+Object.entries(groups).filter(([,v])=>v.length).map(([k,v])=>states[k]+' '+v.length).join(' · ')+'</p></div><small>제품명 기준으로 찾은 후보예요. 필요 없는 항목은 체크를 해제하세요.</small>'+
+   ids.map(id=>{
+    const r=record(id),a=guide.analyze(data,prefs.school,prefs.status,null,id),next=guide.next(prefs.school,prefs.status,id),alt=a.others[0];
+    return '<div class="paperRow"><label><input type="checkbox" value="'+id+'" checked> '+esc(r.name)+'</label> <span class="badge '+r.status+'">'+states[r.status]+'</span>'+
+    '<p>'+esc(next.title)+'</p><div class="paperAct">'+link(next.href,next.label+' ↗')+
+    (a.rows.length?link(slug(a.task),'GenRank.com '+a.mentions.length+'/'+a.rows.length+'곳 · '+data.week+' 주 ↗'):'')+'</div>'+
+    (alt&&r.status!=='yes'?'<button data-detail="'+alt+'">같은 질문에 나온 앱 · '+esc(db.products[alt][0])+' →</button>':'')+'</div>';
+   }).join('')+'<p class="small">제작사 혜택과 학교 지원은 별개예요. 과제 파일 호환성도 확인하세요.</p><button class="main wide" id="savePaper">선택한 준비물 저장</button>';
+  $('#savePaper').onclick=()=>{
+   const picks=[...out.querySelectorAll('input:checked')].map(x=>code(x.value));
+   if(!picks.length){$('#savePaper').textContent='저장할 항목을 선택하세요';return}
+   prefs.book=[...new Set([...picks,...prefs.book])];save();draw();mine()
+  };
+  dlg.scrollTop+=out.getBoundingClientRect().top-dlg.getBoundingClientRect().top-84;
+ };
+ field.focus();
+}
+async function copyText(value,success){
+ try{await navigator.clipboard.writeText(value);notify(success)}
+ catch{panel('직접 복사하기','<p>자동 복사가 제한되어 있어요. 아래 내용을 선택해 복사하세요.</p><input readonly id="manualCopy" aria-label="복사할 내용" value="'+esc(value)+'">');$('#manualCopy').select()}
+}
+function reminder(s,id){
+ const start=new Date(Date.now()+9*3600000);start.setUTCDate(start.getUTCDate()+7);
+ const stamp=d=>d.toISOString().replace(/[-:]/g,'').replace(/\.\d+Z$/,'Z');
+ const link='https://imisatda.vercel.app'+guide.pathFor(s,prefs.status,id);
+ const text=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Imisatda//School review//KO','BEGIN:VEVENT','UID:'+Date.now()+'@imisatda.vercel.app','DTSTAMP:'+stamp(new Date()),'DTSTART;VALUE=DATE:'+stamp(start).slice(0,8),'SUMMARY:'+guide.campus(s)[1]+' '+db.products[id][0].replace(/[,;\\]/g,' ')+' 이용 조건 확인','DESCRIPTION:학교 공지와 AI 추천 변화를 확인하세요. '+link,'URL:'+link,'END:VEVENT','END:VCALENDAR',''].join('\r\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/calendar;charset=utf-8'}));a.download='imisatda.ics';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+}
 function mine(){
- const rows=prefs.book.map(pair=>pair.split('|')).filter(([s,id])=>db.schools.some(x=>x[0]===s)&&Object.hasOwn(db.products,id));
- panel('저장함',rows.map(([s,id])=>'<div class="between item"><div><button data-open="'+s+'|'+id+'">'+db.products[id][0]+'</button><p>'+db.schools.find(x=>x[0]===s)[1]+'</p></div><button class="sub" data-del="'+s+'|'+id+'">삭제</button></div>').join('')||'<div class="empty intro">프로그램의 책갈피를 누르면 여기에 모여요.</div>');
+ const rows=prefs.book.map(x=>x.split('|'));
+ panel('저장함 · '+rows.length+'개','<p class="small">현재 학적('+guide.labels[prefs.status]+') 기준으로 다시 판정해요. 1주 뒤 확인 일정은 파일을 캘린더에 추가하면 돼요.</p>'+
+ rows.map(([s,id])=>{
+  const r=db.info(s,id,prefs.status),t=guide.best(data,id,null),act=guide.next(s,prefs.status,id);
+  return '<div class="item"><div class="between"><div><button data-open="'+s+'|'+id+'">'+esc(r.name)+' →</button><p>'+esc(guide.campus(s)[1])+' · '+states[r.status]+'</p></div><button class="sub" data-del="'+s+'|'+id+'">삭제</button></div><p>'+esc(act.title)+'</p><div class="paperAct">'+link(act.href,act.label+' ↗')+'<button data-remind="'+s+'|'+id+'">1주 뒤 확인 일정 받기</button></div>'+(t!==null?'<small>'+link(slug(t),'GenRank.com · '+db.questions[t][1]+' · '+data.week+' 시작 주')+'</small>':'')+'</div>';
+ }).join('')+(rows.length?'':'<div class="empty">저장한 앱이 없어요. 결과에서 저장을 누르거나 수업 공지를 붙여넣으세요.</div>')+'<button class="sub wide" data-scan>강의계획서에서 찾기</button>');
 }
 function explain(){
- panel('결과를 보는 방법',`<p>2026.12.22에 확인한 34개 대학의 안내를 기준으로 표시합니다. 대학알리미의 403개 학교를 모두 검색할 수 있으며, 나머지 대학의 지원 여부는 확인이 필요합니다. 앱 이름은 제품군으로 묶고 학적과 사용 범위를 확인합니다.</p>
+ panel('결과를 보는 방법',`<p>2026.12.22~24에 확인한 34개 대학의 안내를 기준으로 표시합니다. 대학알리미의 403개 학교를 모두 검색할 수 있으며, 나머지 대학의 지원 여부는 확인이 필요합니다. 앱 이름은 제품군으로 묶고 학적과 사용 범위를 확인합니다.</p>
  <div class="soft"><strong>학교 지원</strong><p>선택한 학적에 대해 교외 이용 또는 개인 설치가 안내된 항목입니다. 비상업용 등 세부 조건이 있을 수 있어요.</p><strong>조건부 지원 · 교내 한정</strong><p>수량, 승인, 장소, 장비 제한이 있어요. 지원이 불분명한 항목은 ‘확인 필요’로 표시해요.</p></div>
+ <h3>왜 이 앱이 먼저 나오나요?</h3><p>과제별 AI 답변에 나온 제품군 중 학교 지원이 확인된 항목을 먼저 봐요. 여러 개면 언급이 적어 지나치기 쉬운 앱을 먼저 보여 줘요. 지원이 없으면 조건부 지원, 교내 한정, 제작사 혜택 순으로 확인해요. 학교 지원은 공식 공지 기준입니다.</p><p>주간 변화는 두 주 모두 측정된 같은 AI의 개별 앱 언급 기록을 비교해요. 위쪽 제품군 집계와 범위가 달라요. 강의계획서 원문은 이 기기에서만 처리해요.</p>
  <h3>GenRank.com에서 확인한 질문</h3>
  ${db.questions.map((r,i)=>'<p>'+link(slug(i),r[2])+'</p>').join('')}
  <p>${esc(data.week)} 시작 주 · ${modeLabel[data.mode]}. 서비스별 답변의 첫 10개 이름 중 등록한 소프트웨어만 비교합니다. Word·Excel은 Microsoft 365, Photoshop·Illustrator 등은 Adobe 제품군으로 한 번만 집계해요.</p>
@@ -192,15 +309,17 @@ async function settings(note=''){
 }
 let generation=0;
 async function refresh(){
- const step=++generation;waiting=true;draw();
+ const step=++generation;waiting=true;slow=false;draw();
+ const long=setTimeout(()=>{if(step===generation&&waiting){slow=true;showNotice()}},1700);
  try{
   const r=await fetch('/api/recommendations',{cache:'no-store',signal:AbortSignal.timeout(19000)});
   if(!r.ok)throw Error();
   const d=await r.json();
   if(step!==generation)return;
-  data=d.results?.length?d:{...(edition||{mode:'sample',week:'미확인',results:[]}),fault:d.fault};
- }catch{if(step===generation)data={...(edition||{mode:'sample',week:'미확인',results:[]}),fault:'network'}}
- finally{if(step===generation){waiting=false;draw()}}
+  const valid=d.results?.length===db.questions.length&&/^\d{4}-\d\d-\d\d$/.test(d.week)&&d.results.every((r,i)=>r.topic===i&&Array.isArray(r.rows)&&r.rows.length&&r.rows.every(m=>typeof m.name==='string'&&Array.isArray(m.items)&&m.items.every(k=>Object.hasOwn(db.products,k))));
+  data=valid?d:{...data,fault:d.fault||(d.mode==='sample'?'key':'data')};
+ }catch{if(step===generation)data={...data,fault:'network'}}
+ finally{clearTimeout(long);if(step===generation){waiting=false;slow=false;draw()}}
 }
 async function changeKey(body){
  if(busy)return;busy=true;
@@ -218,12 +337,14 @@ $('#school').innerHTML=db.schools.map(([id,name])=>'<option value="'+id+'">'+nam
 $('#school').value=prefs.school;$('#status').value=prefs.status;
 function apply(){take=12;prefs.school=$('#school').value;prefs.status=$('#status').value;save();draw()}
 $('#school').onchange=apply;$('#status').onchange=apply;
-$('#query').oninput=e=>{take=12;tab=0;only=justAI=perksOnly=false;draw();if(!e.isComposing)queryLive()};
+$('#task').onchange=()=>{task=+$('#task').value;reset()};
+$('#syllabus').onclick=paper;
+$('#query').oninput=e=>{chosen=null;take=12;tab=0;only=justAI=perksOnly=false;draw();if(!e.isComposing)queryLive()};
 $('#query').oncompositionend=()=>queryLive();
 $('#query').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)$('#go').click()};
-$('#go').onclick=()=>{apply();queryLive(true);$('#results').scrollIntoView({block:'start'})};
+$('#go').onclick=()=>{apply();queryLive(true);goProof()};
 $('#saved').onclick=mine;
-$('#home').onclick=()=>{reset();scrollTo(0,0)};
+$('#home').onclick=()=>{task=2;if(available)history.replaceState(null,'','/');reset();scrollTo(0,0)};
 $('#source').onclick=$('#how').onclick=explain;
 const nicknames={서울대학교:'snu',한국과학기술원:'카이스트 kaist',한국외국어대학교:'외대 hufs',한양대학교:'hanyang',연세대학교:'연대 yonsei',고려대학교:'고대 korea',서울과학기술대학교:'서울과기대',서울시립대학교:'시립대 uos',포항공과대학교:'포스텍 postech',울산과학기술원:'유니스트 unist',한국방송통신대학교:'방통대',한국예술종합학교:'한예종',광주과학기술원:'지스트 gist',대구경북과학기술원:'디지스트 dgist',부산대학교:'부대 pnu',성균관대학교:'성대 skku',숙명여자대학교:'숙대 숙명여대',이화여자대학교:'이대 이화여대',경희대학교:'경희대'};
 const schoolsAZ=[...db.schools].sort((a,b)=>a[1].localeCompare(b[1],'ko'));
@@ -251,7 +372,24 @@ $('#changeSchool').onclick=$('#other').onclick=schoolDialog;
 $('#settings').hidden=!local;
 $('#settings').onclick=()=>settings();
 document.addEventListener('click',e=>{
- const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ const linkPick=e.target.closest('a[data-pick]');
+ if(linkPick&&(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey))return;
+ const b=linkPick||e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.swap){$('#status').value=d.swap;apply();goProof();return}
+ if(d.pick){e.preventDefault();focusProof(d.pick);return}
+ if(d.share){copyText('https://imisatda.vercel.app'+guide.pathFor(prefs.school,prefs.status,d.share,analysis?.task),'학교와 학적이 포함된 결과 링크를 복사했어요.');return}
+ if(d.copy){copyText(d.copy,'공지 검색어를 복사했어요.');return}
+ if(d.remind){reminder(...d.remind.split('|'));return}
+ if(d.scan!==undefined){paper();if(b.closest('.examples'))$('#examplePaper').click();return}
+ if(b.id==='retryWeek'){refresh();return}
+ if(b.id==='retryTrend'){failedTrends.clear();showTrend();return}
+ if(b.id==='switchTask'){tab=0;only=perksOnly=justAI=false;scope=scope==='task'?'all':'task';take=12;draw();return}
+ if(d.case){
+   if(d.case==='sk'){$('#school').value='sk';$('#status').value='now';task=2;reset();apply();goProof();return}
+   const demo=d.case==='ss'?['ss','now','한컴독스']:['dk','leave','엑셀'];
+   scope='task';$('#school').value=demo[0];$('#status').value=demo[1];task=0;chosen=null;tab=0;only=justAI=perksOnly=false;
+   $('#query').value=demo[2];apply();queryLive(true);goProof();return
+ }
  if(d.tab!==undefined){take=12;tab=+d.tab;draw()}
  if(b.id==='only'){take=12;only=!only;perksOnly=false;draw()}
  if(b.id==='perks'){take=12;perksOnly=!perksOnly;only=false;draw()}
@@ -266,7 +404,10 @@ document.addEventListener('click',e=>{
  save();draw();if(dlg.open)detail(d.bm);else notify(exists?'저장함에서 삭제했어요.':'학교와 프로그램을 함께 저장했어요.');
  }
  if(d.del){prefs.book=prefs.book.filter(x=>x!==d.del);save();draw();mine()}
- if(d.open){const [s,id]=d.open.split('|');$('#school').value=s;apply();reset();detail(id)}
+ if(d.open){const [s,id]=d.open.split('|');$('#school').value=s;apply();dlg.close();focusProof(id)}
 });
+$('#task').value=task;
+if(chosen)$('#query').value=db.products[chosen][0];
 draw();
 if(available)refresh();
+for(const ev of ['click','change','input'])document.addEventListener(ev,()=>{routeReady=true},{capture:true,once:true});

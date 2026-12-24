@@ -8,7 +8,7 @@ function request(){
 }
 test('모든 대학과 학적의 기본 동작 및 신청 링크',()=>{
  for(const [s] of db.schools)for(const id of Object.keys(db.products))for(const st of ['now','leave','grad']){
- const info=db.info(s,id,st);a.match(new URL(info.url).hostname,/\.(ac\.kr|edu|re\.kr|kr|google\.com)$/);if(st==='grad')a.equal(info.status,'unknown');
+ const info=db.info(s,id,st);a.match(new URL(info.url).hostname,/\.(ac\.kr|edu|re\.kr|kr|google\.com)$/);if(st==='grad')a.equal(info.status,s==='ss'&&id==='docs'?'no':'unknown');
  }
  a.equal(db.info('ss','docs','leave').status,'no');a.equal(db.info('ss','docs','now').status,'ask');
  a.equal(db.info('dk','ms','leave').status,'yes');a.equal(db.info('kw','adobe','now').status,'lab');
@@ -38,7 +38,7 @@ test('임시 폴더에서 로컬 키 저장과 삭제, 외부 요청 차단',asy
  const fs=require('node:fs'),path=require('node:path'),dir=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'imi-'));
  const old=process.env.GENRANK_API_KEY,port=process.env.PORT;
  delete process.env.GENRANK_API_KEY;process.env.PORT='43459';
- for(const name of ['server.js','api/search.js','api/recommendations.js','dist/data.js','dist/catalog.js','dist/schools.js']){
+ for(const name of ['server.js','api/trend.js','api/search.js','api/recommendations.js','dist/data.js','dist/catalog.js','dist/schools.js']){
  const f=path.join(dir,name);fs.mkdirSync(path.dirname(f),{recursive:true});fs.copyFileSync(path.join(__dirname,'..',name),f)}
  const server=require(path.join(dir,'server.js'));
  t.after(()=>{server.close();fs.rmSync(dir,{recursive:true,force:true});if(old===undefined)delete process.env.GENRANK_API_KEY;else process.env.GENRANK_API_KEY=old;if(port===undefined)delete process.env.PORT;else process.env.PORT=port});
@@ -97,4 +97,44 @@ test('검색 화면 및 공개 JS에 계산기와 비공개 키가 없다',()=>{
  const fs=require('node:fs'),path=require('node:path');
  const files=['index.html','app.js','style.css'].map(f=>fs.readFileSync(path.join(__dirname,'../dist',f),'utf8')).join('');
  a.doesNotMatch(files,/절약 계산기|#savings|data-fee|grk_[a-zA-Z0-9]{9}/);a.match(files,/api\/search\?q=/);
+});
+
+test('질문별 추천이 바뀌면 선택, 근거, 조건별 수가 함께 달라진다',()=>{
+ const g=require('../dist/guide'),data={week,results:[{topic:2,rows:[{name:'A',items:['ms','sas','sas','spss','python']},{name:'B',items:['ms']}]}]};
+ const r=g.analyze(data,'sk','now',2);
+ a.equal(r.pick,'sas');a.equal(r.mentions.length,1);a.equal(r.ids.length,4);a.equal(r.groups.yes.length,2);
+ a.deepEqual(r.groups.ask,['spss']);a.deepEqual(r.others[0],'ms');
+ a.match(g.proof(r,data),/킹고 포털 열기/);
+ data.results[0].rows[0].items=['ms'];a.equal(g.analyze(data,'sk','now',2).pick,'ms');
+ a.equal(g.analyze(data,'sk','now',2,'sas').task,null);
+ a.equal(g.analyze(data,'sk','now',2,'sas').others.length,0);
+ a.equal(g.next('ss','leave','docs').label,'제외 기준 확인');
+});
+test('강의계획서 속 한글 조사, 중복 제품명, 일반 단어 처리',()=>{
+ const g=require('../dist/guide');
+ a.deepEqual(g.scan('SAS와 IBM SPSS로 분석하고 엑셀, Word, PPT로 제출. 한컴독스 사용'),['sas','spss','ms','docs']);
+ a.deepEqual(g.scan('통계 분석과 팀 프로젝트, 데이터 시각화. Excellent'),[]);
+ a.deepEqual(g.scan('Photoshop 및 일러스트레이터와 매트랩 실습'),['adobe','matlab']);
+ a.equal(g.match('엑셀')[0],'ms');a.equal(g.match('한컴독스')[0],'docs');
+});
+test('주간 비교는 같은 AI·연속 주의 명시된 값만 포함한다',()=>{
+ const {extract}=require('../api/trend');
+ const d={question:{slug:db.questions[2][0]},entities:[{id:'e',name:'IBM SPSS'}],points:[]};
+ for(const [w,id,mentioned] of [['2026-12-13','A',false],[week,'A',true],[week,'B',true],[week,null,true]]){
+  d.points.push({week_start:w,model_id:id,entity_id:'e',mentioned});
+ }
+ a.deepEqual(extract(d,2).items,[{name:'IBM SPSS',id:'spss',before:0,now:1,total:1}]);
+ d.points[0].week_start='2026-12-06';a.throws(()=>extract(d,2));
+});
+test('공유 문서에는 스크립트 실행 전부터 학적별 판정, 신청, 측정 출처, 고유 주소가 들어간다',()=>{
+ const {render,sitemap}=require('../render'),g=require('../dist/guide'),d=require('../dist/edition.json');
+ const home=render(d);a.match(home,/class="decision"/);a.match(home,/class="receipt"/);
+ a.doesNotMatch(home,/\{\{[a-z]+\}\}/);
+ const doc=render(d,'/check/ss/leave/docs');a.match(doc,/<title>성신여자대학교 휴학생 · 한컴독스 · 대상 제외/);
+ a.match(doc,/제외 기준 확인/);a.match(doc,/rel="canonical" href="https:\/\/imisatda.vercel.app\/check\/ss\/leave\/docs"/);
+ a.match(render(d,'/check/dk/leave/ms'),/개인 PC에서 Office 이용/);
+ a.match(render(d,'/app/notion'),/개인 워크스페이스/);
+ a.match(render(d,'/task/'+db.questions[2][0]),/데이터 분석/);
+ for(const part of ['/app/__proto__','/school/constructor','/check/ss/xxx/docs','/app/%2F','/app/%22%3E','/app/%E2'])a.equal(render(d,part),undefined);
+ for(const [,u] of sitemap().matchAll(/<loc>https:\/\/imisatda.vercel.app([^<]+)</g))a.ok(g.route(u),u);
 });
